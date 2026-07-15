@@ -20,6 +20,16 @@ function extractQuestion(rawContent) {
   return content.slice(bestIdx + bestMarker.length).trim();
 }
 
+// Detect the small-model degenerate-loop failure mode: the same short phrase
+// repeated over and over instead of a real answer (low word-level diversity
+// over a long completion).
+function isDegenerateRepetition(text) {
+  const words = text.trim().split(/\s+/);
+  if (words.length < 60) return false;
+  const uniqueRatio = new Set(words).size / words.length;
+  return uniqueRatio < 0.25;
+}
+
 // API routes (must come before static middleware)
 app.use(express.static(__dirname));
 // Deprecated endpoint - direct users to front-end execution
@@ -67,6 +77,13 @@ app.post('/api/ask', async (req, res) => {
       // {role, reasoning, tool_calls} envelope as plain text, or burns its whole token
       // budget on internal reasoning and returns no content at all (finish_reason: "length").
       // reasoning_effort: "low" keeps it from getting stuck in that loop.
+      // gpt-oss-20b at temperature 0 (greedy decoding) frequently gets stuck repeating
+      // the same phrase hundreds of times on longer technical answers (e.g. "12 V 12 Ah"
+      // looping for 800+ words) instead of finishing the answer. A small temperature floor
+      // breaks the degenerate loop while keeping answers factual. Frontend always sends 0,
+      // so this floor is what actually takes effect.
+      const effectiveTemperature = Math.max(temperature ?? 0, 0.4);
+
       const fetchPromise = fetch("https://text.pollinations.ai/openai", {
         method: "POST",
         headers: {
@@ -75,7 +92,7 @@ app.post('/api/ask', async (req, res) => {
         body: JSON.stringify({
           messages: enhancedMessages,
           model: model || "openai",
-          temperature: temperature ?? 0,
+          temperature: effectiveTemperature,
           reasoning_effort: "low"
         })
       }).then(async response => {
@@ -87,6 +104,9 @@ app.post('/api/ask', async (req, res) => {
         const content = choice && choice.message && choice.message.content;
         if (!content) {
           throw new Error(`Empty completion (finish_reason: ${choice && choice.finish_reason})`);
+        }
+        if (isDegenerateRepetition(content)) {
+          throw new Error('Degenerate repetition detected in completion');
         }
         return content;
       });
