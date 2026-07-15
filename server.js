@@ -52,11 +52,16 @@ app.post('/api/ask', async (req, res) => {
     // Enhanced system prompt for FRC expertise
     const systemPrompt = `You are an expert FRC (FIRST Robotics Competition) assistant. Provide detailed, practical answers based on official FRC documentation. Be specific with measurements and technical details. Respond in the user's language.`;
 
-    // Build messages with enhanced system prompt
-    const enhancedMessages = [
-      { role: "system", content: systemPrompt },
-      ...messages
-    ];
+    // Don't prepend our own system prompt if the caller already supplied one (e.g. the
+    // frontend's translation pass sends its own "You are a translator..." system message).
+    // Stacking two system messages let our "answer in detail" instruction override the
+    // caller's translation instruction, so the translation pass returned a full FRC answer
+    // instead of a translated question - which then got embedded as the "question" in the
+    // next call, producing garbled/failed follow-up requests.
+    const hasSystemMessage = messages.length > 0 && messages[0].role === 'system';
+    const enhancedMessages = hasSystemMessage
+      ? messages
+      : [{ role: "system", content: systemPrompt }, ...messages];
 
     // Pollinations' anonymous tier turned out to be structurally unreliable for this
     // feature: a single small reasoning model, capped at 1 concurrent request per IP,

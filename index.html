@@ -899,6 +899,10 @@
         }
 
         class ChatApp {
+            // Backend runs on Vercel (GROQ_API_KEY stays server-side there);
+            // this page is served statically from GitHub Pages.
+            static API_BASE_URL = 'https://vercel-api-coral-nine.vercel.app';
+
             constructor() {
                 this.chatMessages = document.getElementById('chatMessages');
                 this.questionInput = document.getElementById('questionInput');
@@ -1158,7 +1162,7 @@
                     // Optional Step 1.5: Query Normalization Pass (Translate if mixed)
                     let normalizedQuestion = question;
                     try {
-                        const transResponse = await this.fetchWithRetry("/api/ask", {
+                        const transResponse = await this.fetchWithRetry(`${ChatApp.API_BASE_URL}/api/ask`, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({
@@ -1197,7 +1201,7 @@ ANSWER DIRECTLY. CITE RULES (LIKE R101).`.trim();
                     const systemPrompt = (targetLang === 'Turkish' ? systemPromptTr : systemPromptEn);
                     const userContent = (targetLang === 'Turkish' ? `Dökümanlar:\n${contextBody}\n\nSoru: ${normalizedQuestion}` : `Context:\n${contextBody}\n\nQuestion: ${normalizedQuestion}`);
 
-                    const response = await this.fetchWithRetry("/api/ask", {
+                    const response = await this.fetchWithRetry(`${ChatApp.API_BASE_URL}/api/ask`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
