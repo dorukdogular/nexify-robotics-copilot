@@ -1047,6 +1047,9 @@
                     try {
                         const response = await fetch(url, options);
                         if (response.status === 429) {
+                            if (i === retries - 1) {
+                                return response;
+                            }
                             console.warn(`[Retry] 429 hit, attempt ${i + 1}/${retries}. Waiting...`);
                             await new Promise(res => setTimeout(res, 1000 * (i + 1)));
                             continue;
@@ -1068,26 +1071,18 @@
 
             nuclearClean(text) {
                 let clean = text;
-                // Refined JSON extraction: find the first valid balanced JSON block
                 let jsonStr = null;
-                let start = -1;
-                while ((start = text.indexOf('{', start + 1)) !== -1) {
-                    let braceCount = 0;
-                    for (let i = start; i < text.length; i++) {
-                        if (text[i] === '{') braceCount++;
-                        else if (text[i] === '}') {
-                            braceCount--;
-                            if (braceCount === 0) {
-                                const candidate = text.substring(start, i + 1);
-                                try {
-                                    JSON.parse(candidate);
-                                    jsonStr = candidate;
-                                    break;
-                                } catch (e) {}
-                            }
-                        }
+                const firstBrace = text.indexOf('{');
+                const lastBrace = text.lastIndexOf('}');
+                
+                if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                    const candidate = text.substring(firstBrace, lastBrace + 1);
+                    try {
+                        JSON.parse(candidate);
+                        jsonStr = candidate;
+                    } catch (e) {
+                        // Failed to parse
                     }
-                    if (jsonStr) break;
                 }
 
                 if (jsonStr) {
