@@ -910,12 +910,23 @@
                 this.lastAssistantAnswer = '';
 
                 this.chunks = [];
-                this.loadChunks();
+                this.chunksReady = false;
 
                 this.initEventListeners();
                 this.initTextareaResize();
                 this.updatePlaceholderStrings();
                 this.startPlaceholderRotation();
+
+                this.loadChunks().then(() => {
+                    this.chunksReady = true;
+                    console.log(`✓ Chunks loaded: ${this.chunks.length} items`);
+                    this.askButton.disabled = false;
+                }).catch((err) => {
+                    console.error('Failed to load chunks:', err);
+                    this.askButton.disabled = false;
+                });
+
+                this.askButton.disabled = true;
             }
 
             async loadChunks() {
