@@ -107,7 +107,7 @@ app.post('/api/ask', async (req, res) => {
         },
         body: JSON.stringify({
           messages: enhancedMessages,
-          model: "mixtral-8x7b-32768",
+          model: "llama-3.1-8b-instant",
           temperature: 0.4,
           max_tokens: 2000
         })
