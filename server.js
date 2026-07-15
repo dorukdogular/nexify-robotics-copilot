@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 
 // API routes (must come before static middleware)
+app.use(express.static(__dirname));
 // Deprecated endpoint - direct users to front-end execution
 app.post('/ask', (req, res) => {
   res.status(410).json({ error: "This API endpoint is deprecated. Chat is now processed client-side directly." });
