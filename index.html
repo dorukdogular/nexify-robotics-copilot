@@ -1070,6 +1070,11 @@
             }
 
             nuclearClean(text) {
+                // If it's not a JSON leak, just strip thinking tags and return the raw clean text
+                if (!this.isJsonLeak(text)) {
+                    return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+                }
+
                 let clean = text;
                 let jsonStr = null;
                 const firstBrace = text.indexOf('{');
@@ -1088,7 +1093,10 @@
                 if (jsonStr) {
                     try {
                         const parsed = JSON.parse(jsonStr);
-                        clean = parsed.content || (parsed.choices && parsed.choices[0]?.message?.content) || parsed.message || clean;
+                        const extracted = parsed.content || (parsed.choices && parsed.choices[0]?.message?.content) || parsed.message;
+                        if (extracted) {
+                            return String(extracted).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+                        }
                     } catch (e) {
                         clean = text.replace(/\{"role":.*?"content":/gs, '')
                             .replace(/"content":\s*"/g, '')
@@ -1212,12 +1220,6 @@ ANSWER DIRECTLY. CITE RULES (LIKE R101).`.trim();
 
                     let answer = this.nuclearClean(raw);
 
-                    // Removed aggressive regex that destroyed standard Turkish words
-                    // if (targetLang === 'Turkish') {
-                    //     answer = answer.replace(/\b(?!(?:R|G|H|I|T)\d{2,4}\b)[a-zA-Z]{4,}\b/g, '')
-                    //         .replace(/\s{2,}/g, ' ')
-                    //         .trim();
-                    // }
 
                     if (!answer || answer.length < 10) {
                         answer = (targetLang === 'Turkish') ? "Üzgünüm, şu an yanıt oluşturulamadı." : "Sorry, I couldn't generate a response.";
