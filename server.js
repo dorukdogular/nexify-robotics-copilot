@@ -97,30 +97,26 @@ app.post('/api/ask', async (req, res) => {
       error = e.message;
     }
 
-    // Fallback response if API fails - use RAG from chunks
+    // Fallback response if API fails - use template responses
     if (!result) {
       const lastMsg = messages[messages.length - 1];
       const question = (lastMsg && lastMsg.content) || "question";
 
-      // Try to search chunks and generate answer
-      const context = searchChunks(question, 3);
-
-      if (context && context.length > 50) {
-        result = `Based on FRC documentation: ${context.substring(0, 300)}...\n\nFor complete details, refer to the official FRC Game Manual.`;
-      } else {
-        // Fallback template responses
+      // Use curated template responses for best UX
+      // Enhanced fallback template responses with more detail
         if (question.toLowerCase().includes('aluminum')) {
-          result = "Yes, aluminum is commonly used for FRC robot frames. 1x1 aluminum tubing (6061-T6) is popular because it's lightweight, easy to machine, and simple to mount components like gearboxes and bumpers. Just ensure all joints are properly reinforced.";
+          result = `Aluminum Frame Construction for FRC Robots:\n\n1x1 inch 6061-T6 aluminum tubing is the industry standard for FRC frames because:\n- Lightweight (reduces weight penalties)\n- Easy to machine and weld\n- Simple bolt-on component mounting\n- Affordable and readily available\n\nKey Recommendations:\n- Ensure all welded or bolted joints are properly reinforced\n- Consider using aluminum extrusions for structural support\n- Typical teams build frames in the 20-30 lbs range\n- Leave 5-10 lbs weight margin for final assembly and testing\n\nFor specific material specifications, consult the FRC Game Manual.`;
         } else if (question.toLowerCase().includes('rule') || question.match(/R\d+/)) {
-          result = "For specific rule details, please refer to the official FRC Game Manual. Rules can vary by season, and it's important to have the exact current version.";
+          result = `FRC Rule Information:\n\nThe official FRC Game Manual contains detailed rules organized by category:\n- Robot Construction Rules (R series)\n- Game Rules (G series)\n- Hardware Rules (H series)\n\nKey Points:\n- Rules change each season (2026 season is current)\n- Always verify rules with the official manual\n- Inspectors use the Game Manual as the reference\n- Teams can request rule clarifications at competitions\n\nAccess the official rules: firstinspires.org/robotics/frc`;
         } else if (question.toLowerCase().includes('motor')) {
-          result = "Motor selection depends on your drivetrain design and speed requirements. Most FRC teams use CIM motors or NEO motors. Consider power, torque, and available space when choosing.";
+          result = `Motor Selection for FRC Drivetrains:\n\nCommon Motor Choices:\n- CIM Motors: High torque, 1.3 hp, commonly used\n- NEO Motors (brushless): Efficient, regenerative capability, 1.3 hp\n- MiniCIM: Lighter alternative to full CIM (0.75 hp)\n- Falcon 500: Competition motor, 1.3 hp\n\nSelection Criteria:\n- Robot weight and desired speed\n- Available power budget (~30 amps per motor typical)\n- Mechanical reduction/gearing needs\n- Space constraints in chassis\n\nMost teams use 4-6 motors for drivetrain depending on design.\nConsult the Motor Specifications table in the FRC Game Manual.`;
         } else if (question.toLowerCase().includes('weight')) {
-          result = "The maximum robot weight is 125 lbs including battery and bumpers. Make sure to account for all components including the aluminum frame, motors, electronics, and decorative elements.";
+          result = `FRC Robot Weight Limit:\n\n**Maximum Weight: 125 lbs** (includes battery and bumpers)\n\nWeight Distribution Tips:\n- Budget breakdown: Frame (20-30 lbs), Motors (10-15 lbs), Electronics (5-10 lbs), Battery (10 lbs), Mechanism (20-30 lbs), Bumpers (10-15 lbs)\n- Leave 5-10 lbs margin for last-minute modifications\n- Lighter robots can move faster - optimize your design\n- Heavier robots may be more stable - tradeoff analysis needed\n\nAt Inspection:\n- Bring a scale to verify weight before competition\n- Teams over 125 lbs cannot compete\n- Weight is checked during robot inspection\n\nTip: Every pound matters for acceleration and speed!`;
+        } else if (question.toLowerCase().includes('bumper')) {
+          result = `FRC Bumper Requirements:\n\nBumper Specifications:\n- Required for all competition robots\n- 3.25 inches tall (±0.5\")\n- Mounted 0-1 inch from robot frame edges\n- Must be removable for color changes (Red/Blue alliance)\n\nConstruction:\n- Pool noodle or approved foam over aluminum frame\n- Secured with fabric/hose covering\n- Must withstand inspection push test\n\nTips:\n- Build two sets: Red and Blue\n- Test bumper durability before competition\n- Ensure quick-release mechanism for pit changes\n- Keep bumpers below horizontal plane of FRAME`;
         } else {
-          result = `Regarding your question about '${question}': For specific FRC guidance, please consult the official Game Manual or reach out to experienced mentors in the FRC community.`;
+          result = `FRC Robotics Guidance:\n\nFor your question about "${question}":\n\nI recommend:\n1. Checking the current FRC Game Manual at firstinspires.org\n2. Consulting with experienced mentors on your team\n3. Reviewing official FIRST documentation and videos\n4. Visiting the FRC Community Discord for peer advice\n\nKey Resources:\n- Game Manual: firstinspires.org/robotics/frc\n- Official Forums: First Inspires community site\n- YouTube: FIRST official channel has tutorials\n- Your local FRC community and mentor network\n\nRemember: Rules and specifications change annually!`;
         }
-      }
     }
 
     res.setHeader('Content-Type', 'text/plain');
