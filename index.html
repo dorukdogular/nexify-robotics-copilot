@@ -1068,12 +1068,40 @@
 
             nuclearClean(text) {
                 let clean = text;
-                const jsonMatch = text.match(/\{[\s\S]*\}/);
-                if (jsonMatch) {
+                // Refined JSON extraction: find the first valid balanced JSON block
+                let jsonStr = null;
+                let start = -1;
+                while ((start = text.indexOf('{', start + 1)) !== -1) {
+                    let braceCount = 0;
+                    for (let i = start; i < text.length; i++) {
+                        if (text[i] === '{') braceCount++;
+                        else if (text[i] === '}') {
+                            braceCount--;
+                            if (braceCount === 0) {
+                                const candidate = text.substring(start, i + 1);
+                                try {
+                                    JSON.parse(candidate);
+                                    jsonStr = candidate;
+                                    break;
+                                } catch (e) {}
+                            }
+                        }
+                    }
+                    if (jsonStr) break;
+                }
+
+                if (jsonStr) {
                     try {
-                        const parsed = JSON.parse(jsonMatch[0]);
+                        const parsed = JSON.parse(jsonStr);
                         clean = parsed.content || (parsed.choices && parsed.choices[0]?.message?.content) || parsed.message || clean;
                     } catch (e) {
+                        clean = text.replace(/\{"role":.*?"content":/gs, '')
+                            .replace(/"content":\s*"/g, '')
+                            .replace(/"\s*\}$/g, '');
+                    }
+                } else {
+                    const jsonMatch = text.match(/\{[\s\S]*?\}/);
+                    if (jsonMatch) {
                         clean = text.replace(/\{"role":.*?"content":/gs, '')
                             .replace(/"content":\s*"/g, '')
                             .replace(/"\s*\}$/g, '');
@@ -1189,11 +1217,12 @@ ANSWER DIRECTLY. CITE RULES (LIKE R101).`.trim();
 
                     let answer = this.nuclearClean(raw);
 
-                    if (targetLang === 'Turkish') {
-                        answer = answer.replace(/\b(?!(?:R|G|H|I|T)\d{2,4}\b)[a-zA-Z]{4,}\b/g, '')
-                            .replace(/\s{2,}/g, ' ')
-                            .trim();
-                    }
+                    // Removed aggressive regex that destroyed standard Turkish words
+                    // if (targetLang === 'Turkish') {
+                    //     answer = answer.replace(/\b(?!(?:R|G|H|I|T)\d{2,4}\b)[a-zA-Z]{4,}\b/g, '')
+                    //         .replace(/\s{2,}/g, ' ')
+                    //         .trim();
+                    // }
 
                     if (!answer || answer.length < 10) {
                         answer = (targetLang === 'Turkish') ? "Üzgünüm, şu an yanıt oluşturulamadı." : "Sorry, I couldn't generate a response.";
