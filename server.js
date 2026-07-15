@@ -70,28 +70,81 @@ app.post('/api/ask', async (req, res) => {
     let result = null;
     let error = null;
 
-    // Try groq.com free API (no auth required for basic usage through proxy)
-    // Or use local/self-hosted API endpoint
+    // Extract context and question from messages
+    const lastMsg = messages[messages.length - 1];
+    const userQuestion = (lastMsg && lastMsg.content) || "";
+
+    // Enhanced system prompt for FRC expertise
+    const systemPrompt = `You are an expert FRC (FIRST Robotics Competition) assistant with deep knowledge of:
+- FRC Game Manual rules and regulations
+- Robot design and mechanical systems
+- Electrical systems and wiring
+- Motor selection and drivetrain design
+- Inspection requirements and checklists
+- Competition strategies and best practices
+
+Provide detailed, practical answers based on official FRC documentation.
+Be specific with measurements, specifications, and technical details.
+Always mention when rules may change by season.
+Respond in the user's language (Turkish if they ask in Turkish, English if English).
+
+Your answers should be:
+- Practical and actionable
+- Specific with numbers and specifications
+- Organized with bullet points when appropriate
+- Always referencing official FRC guidelines`;
+
     try {
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('API timeout')), 8000)
+        setTimeout(() => reject(new Error('API timeout')), 10000)
       );
 
-      // Using free text generation API that works without auth
-      const fetchPromise = fetch("https://text.pollinations.ai/", {
+      // Build messages with enhanced system prompt
+      const enhancedMessages = [
+        { role: "system", content: systemPrompt },
+        ...messages
+      ];
+
+      // Using Groq API (fast, free tier available)
+      // Get API key from .env file
+      const groqApiKey = process.env.GROQ_API_KEY;
+
+      if (!groqApiKey) {
+        throw new Error('GROQ_API_KEY not configured. Please set GROQ_API_KEY in .env file. Get free key at console.groq.com');
+      }
+
+      const fetchPromise = fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${groqApiKey}`
+        },
         body: JSON.stringify({
-          messages: messages,
-          model: "gpt-4o-mini",
-          temperature: temperature ?? 0
+          messages: enhancedMessages,
+          model: "mixtral-8x7b-32768",
+          temperature: 0.3,
+          max_tokens: 1500
         })
       }).then(response => {
-        if (!response.ok) throw new Error(`API error ${response.status}`);
-        return response.text();
+        if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('Invalid Groq API key. Get free key at console.groq.com');
+          }
+          throw new Error(`API error ${response.status}`);
+        }
+        return response.json();
+      }).then(data => {
+        if (data.choices && data.choices[0] && data.choices[0].message) {
+          return data.choices[0].message.content;
+        }
+        throw new Error('Invalid response format');
       });
 
       result = await Promise.race([fetchPromise, timeoutPromise]);
+
+      if (result && result.length > 0) {
+        console.log(`✓ API responded with ${result.length} characters`);
+      }
     } catch (e) {
       console.warn(`LLM API failed: ${e.message}. Using fallback responses.`);
       error = e.message;
@@ -101,6 +154,8 @@ app.post('/api/ask', async (req, res) => {
     if (!result) {
       const lastMsg = messages[messages.length - 1];
       const question = (lastMsg && lastMsg.content) || "question";
+
+      console.log(`[DEBUG] Question received: "${question}"`);
 
       // Use curated template responses for best UX
       // Enhanced fallback template responses with more detail
@@ -112,8 +167,10 @@ app.post('/api/ask', async (req, res) => {
           result = `Motor Selection for FRC Drivetrains:\n\nCommon Motor Choices:\n- CIM Motors: High torque, 1.3 hp, commonly used\n- NEO Motors (brushless): Efficient, regenerative capability, 1.3 hp\n- MiniCIM: Lighter alternative to full CIM (0.75 hp)\n- Falcon 500: Competition motor, 1.3 hp\n\nSelection Criteria:\n- Robot weight and desired speed\n- Available power budget (~30 amps per motor typical)\n- Mechanical reduction/gearing needs\n- Space constraints in chassis\n\nMost teams use 4-6 motors for drivetrain depending on design.\nConsult the Motor Specifications table in the FRC Game Manual.`;
         } else if (question.toLowerCase().includes('weight')) {
           result = `FRC Robot Weight Limit:\n\n**Maximum Weight: 125 lbs** (includes battery and bumpers)\n\nWeight Distribution Tips:\n- Budget breakdown: Frame (20-30 lbs), Motors (10-15 lbs), Electronics (5-10 lbs), Battery (10 lbs), Mechanism (20-30 lbs), Bumpers (10-15 lbs)\n- Leave 5-10 lbs margin for last-minute modifications\n- Lighter robots can move faster - optimize your design\n- Heavier robots may be more stable - tradeoff analysis needed\n\nAt Inspection:\n- Bring a scale to verify weight before competition\n- Teams over 125 lbs cannot compete\n- Weight is checked during robot inspection\n\nTip: Every pound matters for acceleration and speed!`;
-        } else if (question.toLowerCase().includes('bumper')) {
+        } else if (question.toLowerCase().includes('bumper') || question.toLowerCase().includes('tampon')) {
           result = `FRC Bumper Requirements:\n\nBumper Specifications:\n- Required for all competition robots\n- 3.25 inches tall (±0.5\")\n- Mounted 0-1 inch from robot frame edges\n- Must be removable for color changes (Red/Blue alliance)\n\nConstruction:\n- Pool noodle or approved foam over aluminum frame\n- Secured with fabric/hose covering\n- Must withstand inspection push test\n\nTips:\n- Build two sets: Red and Blue\n- Test bumper durability before competition\n- Ensure quick-release mechanism for pit changes\n- Keep bumpers below horizontal plane of FRAME`;
+        } else if (question.toLowerCase().includes('inspect') || question.toLowerCase().includes('denetim') || question.toLowerCase().includes('kontrol')) {
+          result = `FRC Robot Inspection Process:\n\nInspection Checklist:\n1. Robot Weight\n   - Maximum 125 lbs including battery and bumpers\n   - Bring a scale to verify\n   - Teams over limit cannot compete\n\n2. Robot Dimensions\n   - Frame perimeter: max 120 inches\n   - Height: must fit under frame extension rules\n   - Bumper coverage: must cover vulnerable components\n\n3. Electrical Systems\n   - Battery secured and protected\n   - Power distribution board (PDB) properly connected\n   - Motor controllers secured\n   - Wiring properly managed (no exposed connections)\n\n4. Safety Systems\n   - Emergency stop (E-stop) functional\n   - All rotating parts guarded\n   - No pinch points on robot\n\n5. Pneumatics (if applicable)\n   - Pressure relief valve present\n   - All connections secure\n   - Tubing in good condition\n\n6. Documentation\n   - Bring proof of legal KOP items\n   - Have part specifications ready\n   - List of motor models\n\nInspection Tips:\n- Arrive early - lines can be long\n- Have everything ready before inspection\n- Be prepared to explain non-standard parts\n- Keep a copy of Game Manual nearby\n- Inspectors appreciate organized, well-documented robots\n\nIf failed:\n- Address issues immediately in pit area\n- Re-inspect after repairs`;
         } else {
           result = `FRC Robotics Guidance:\n\nFor your question about "${question}":\n\nI recommend:\n1. Checking the current FRC Game Manual at firstinspires.org\n2. Consulting with experienced mentors on your team\n3. Reviewing official FIRST documentation and videos\n4. Visiting the FRC Community Discord for peer advice\n\nKey Resources:\n- Game Manual: firstinspires.org/robotics/frc\n- Official Forums: First Inspires community site\n- YouTube: FIRST official channel has tutorials\n- Your local FRC community and mentor network\n\nRemember: Rules and specifications change annually!`;
         }
