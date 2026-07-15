@@ -48,8 +48,11 @@ app.post('/api/ask', async (req, res) => {
     const systemPrompt = `You are an expert FRC (FIRST Robotics Competition) assistant. Provide detailed, practical answers based on official FRC documentation. Be specific with measurements and technical details. Respond in the user's language.`;
 
     try {
+      // The anonymous-tier reasoning model (gpt-oss-20b) routinely takes 15-25s to
+      // respond even with reasoning_effort: "low" - 10s was cutting off real answers
+      // and silently falling back to templates before the model could finish.
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('API timeout')), 10000)
+        setTimeout(() => reject(new Error('API timeout')), 35000)
       );
 
       // Build messages with enhanced system prompt
@@ -58,7 +61,13 @@ app.post('/api/ask', async (req, res) => {
         ...messages
       ];
 
-      const fetchPromise = fetch("https://text.pollinations.ai/", {
+      // Use the structured /openai endpoint (not the legacy plain-text one) so we get a
+      // real { choices: [{ message: { content } }] } shape back. The anonymous-tier model
+      // (gpt-oss-20b) is a reasoning model that otherwise sometimes leaks its raw
+      // {role, reasoning, tool_calls} envelope as plain text, or burns its whole token
+      // budget on internal reasoning and returns no content at all (finish_reason: "length").
+      // reasoning_effort: "low" keeps it from getting stuck in that loop.
+      const fetchPromise = fetch("https://text.pollinations.ai/openai", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -66,13 +75,20 @@ app.post('/api/ask', async (req, res) => {
         body: JSON.stringify({
           messages: enhancedMessages,
           model: model || "openai",
-          temperature: temperature ?? 0
+          temperature: temperature ?? 0,
+          reasoning_effort: "low"
         })
-      }).then(response => {
+      }).then(async response => {
         if (!response.ok) {
           throw new Error(`API error ${response.status}`);
         }
-        return response.text();
+        const data = await response.json();
+        const choice = data.choices && data.choices[0];
+        const content = choice && choice.message && choice.message.content;
+        if (!content) {
+          throw new Error(`Empty completion (finish_reason: ${choice && choice.finish_reason})`);
+        }
+        return content;
       });
 
       result = await Promise.race([fetchPromise, timeoutPromise]);
