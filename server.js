@@ -57,68 +57,74 @@ app.post('/api/ask', async (req, res) => {
     // Enhanced system prompt for FRC expertise
     const systemPrompt = `You are an expert FRC (FIRST Robotics Competition) assistant. Provide detailed, practical answers based on official FRC documentation. Be specific with measurements and technical details. Respond in the user's language.`;
 
-    try {
-      // The anonymous-tier reasoning model (gpt-oss-20b) routinely takes 15-25s to
-      // respond even with reasoning_effort: "low" - 10s was cutting off real answers
-      // and silently falling back to templates before the model could finish.
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('API timeout')), 35000)
-      );
+    // Build messages with enhanced system prompt
+    const enhancedMessages = [
+      { role: "system", content: systemPrompt },
+      ...messages
+    ];
 
-      // Build messages with enhanced system prompt
-      const enhancedMessages = [
-        { role: "system", content: systemPrompt },
-        ...messages
-      ];
+    // The anonymous-tier Pollinations model (gpt-oss-20b) fails intermittently in
+    // several distinct ways - queue-full 429s (max 1 concurrent request per IP),
+    // slow responses, and one-off degenerate/empty completions - and the exact same
+    // question reliably succeeds on a second try. One attempt was giving up to the
+    // generic template far too often, so we retry once before falling back.
+    const attemptTemperatures = [Math.max(temperature ?? 0, 0.4), 0.6];
 
-      // Use the structured /openai endpoint (not the legacy plain-text one) so we get a
-      // real { choices: [{ message: { content } }] } shape back. The anonymous-tier model
-      // (gpt-oss-20b) is a reasoning model that otherwise sometimes leaks its raw
-      // {role, reasoning, tool_calls} envelope as plain text, or burns its whole token
-      // budget on internal reasoning and returns no content at all (finish_reason: "length").
-      // reasoning_effort: "low" keeps it from getting stuck in that loop.
-      // gpt-oss-20b at temperature 0 (greedy decoding) frequently gets stuck repeating
-      // the same phrase hundreds of times on longer technical answers (e.g. "12 V 12 Ah"
-      // looping for 800+ words) instead of finishing the answer. A small temperature floor
-      // breaks the degenerate loop while keeping answers factual. Frontend always sends 0,
-      // so this floor is what actually takes effect.
-      const effectiveTemperature = Math.max(temperature ?? 0, 0.4);
+    for (let attempt = 0; attempt < attemptTemperatures.length && !result; attempt++) {
+      try {
+        // Use the structured /openai endpoint (not the legacy plain-text one) so we get a
+        // real { choices: [{ message: { content } }] } shape back. The anonymous-tier model
+        // (gpt-oss-20b) is a reasoning model that otherwise sometimes leaks its raw
+        // {role, reasoning, tool_calls} envelope as plain text, or burns its whole token
+        // budget on internal reasoning and returns no content at all (finish_reason: "length").
+        // reasoning_effort: "low" keeps it from getting stuck in that loop.
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('API timeout')), 30000)
+        );
 
-      const fetchPromise = fetch("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          messages: enhancedMessages,
-          model: model || "openai",
-          temperature: effectiveTemperature,
-          reasoning_effort: "low"
-        })
-      }).then(async response => {
-        if (!response.ok) {
-          throw new Error(`API error ${response.status}`);
+        const fetchPromise = fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            messages: enhancedMessages,
+            model: model || "openai",
+            temperature: attemptTemperatures[attempt],
+            reasoning_effort: "low"
+          })
+        }).then(async response => {
+          if (!response.ok) {
+            throw new Error(`API error ${response.status}`);
+          }
+          const data = await response.json();
+          const choice = data.choices && data.choices[0];
+          const content = choice && choice.message && choice.message.content;
+          if (!content) {
+            throw new Error(`Empty completion (finish_reason: ${choice && choice.finish_reason})`);
+          }
+          if (isDegenerateRepetition(content)) {
+            throw new Error('Degenerate repetition detected in completion');
+          }
+          return content;
+        });
+
+        result = await Promise.race([fetchPromise, timeoutPromise]);
+
+        if (result && result.length > 0) {
+          console.log(`✓ API responded with ${result.length} characters (attempt ${attempt + 1})`);
         }
-        const data = await response.json();
-        const choice = data.choices && data.choices[0];
-        const content = choice && choice.message && choice.message.content;
-        if (!content) {
-          throw new Error(`Empty completion (finish_reason: ${choice && choice.finish_reason})`);
+      } catch (e) {
+        console.warn(`LLM API attempt ${attempt + 1} failed: ${e.message}`);
+        error = e.message;
+        if (attempt < attemptTemperatures.length - 1) {
+          await new Promise(res => setTimeout(res, 1200));
         }
-        if (isDegenerateRepetition(content)) {
-          throw new Error('Degenerate repetition detected in completion');
-        }
-        return content;
-      });
-
-      result = await Promise.race([fetchPromise, timeoutPromise]);
-
-      if (result && result.length > 0) {
-        console.log(`✓ API responded with ${result.length} characters`);
       }
-    } catch (e) {
-      console.warn(`LLM API failed: ${e.message}. Using fallback responses.`);
-      error = e.message;
+    }
+
+    if (!result) {
+      console.warn(`All LLM API attempts failed (${error}). Using fallback responses.`);
     }
 
     // Fallback response if API fails - use template responses
