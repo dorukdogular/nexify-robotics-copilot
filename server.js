@@ -75,24 +75,7 @@ app.post('/api/ask', async (req, res) => {
     const userQuestion = (lastMsg && lastMsg.content) || "";
 
     // Enhanced system prompt for FRC expertise
-    const systemPrompt = `You are an expert FRC (FIRST Robotics Competition) assistant with deep knowledge of:
-- FRC Game Manual rules and regulations
-- Robot design and mechanical systems
-- Electrical systems and wiring
-- Motor selection and drivetrain design
-- Inspection requirements and checklists
-- Competition strategies and best practices
-
-Provide detailed, practical answers based on official FRC documentation.
-Be specific with measurements, specifications, and technical details.
-Always mention when rules may change by season.
-Respond in the user's language (Turkish if they ask in Turkish, English if English).
-
-Your answers should be:
-- Practical and actionable
-- Specific with numbers and specifications
-- Organized with bullet points when appropriate
-- Always referencing official FRC guidelines`;
+    const systemPrompt = `You are an expert FRC (FIRST Robotics Competition) assistant. Provide detailed, practical answers based on official FRC documentation. Be specific with measurements and technical details. Respond in the user's language.`;
 
     try {
       const timeoutPromise = new Promise((_, reject) =>
@@ -113,6 +96,9 @@ Your answers should be:
         throw new Error('GROQ_API_KEY not configured. Please set GROQ_API_KEY in .env file. Get free key at console.groq.com');
       }
 
+      // Skip reasoning pass - go straight to high-quality response
+      // (Groq llama-3.1-70b-versatile is capable enough)
+
       const fetchPromise = fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -122,8 +108,8 @@ Your answers should be:
         body: JSON.stringify({
           messages: enhancedMessages,
           model: "mixtral-8x7b-32768",
-          temperature: 0.3,
-          max_tokens: 1500
+          temperature: 0.4,
+          max_tokens: 2000
         })
       }).then(response => {
         if (!response.ok) {
