@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexify Robotics Copilot</title>
+    <link rel="icon" type="image/jpeg" href="logo.jpg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/dist/contrib/auto-render.min.js"></script>
+    <style>
+        @keyframes pulse-dot {
+
+            0%,
+            60%,
+            100% {
+                opacity: 0.3;
+            }
+
+            30% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes talk-breathe {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.08);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .talk-anim {
+            animation: talk-breathe 1.1s ease-in-out infinite;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes typing {
+
+            0%,
+            60%,
+            100% {
+                opacity: 0.3;
+            }
+
+            30% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-dot {
+            animation: pulse-dot 1.4s infinite ease-in-out both;
+        }
+
+        .loading-dot:nth-child(2) {
+            animation-delay: 0.16s;
+        }
+
+        .loading-dot:nth-child(3) {
+            animation-delay: 0.32s;
+        }
+
+        .message-fade-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .message-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .typing-indicator {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+
+        .typing-indicator:nth-child(2) {
+            animation-delay: 0.16s;
+        }
+
+        .typing-indicator:nth-child(3) {
+            animation-delay: 0.32s;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: rgba(255, 122, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 122, 0, 0.5);
+        }
+
+        .example-question {
+            transition: all 0.2s ease;
+        }
+
+        .example-question:hover {
+            transform: translateX(6px);
+            background: rgba(255, 122, 0, 0.15);
+            border-color: rgba(255, 122, 0, 0.6);
+        }
+
+        .nexify-gradient {
+            background: linear-gradient(135deg, #ff7a00 0%, #ff5500 100%);
+        }
+
+        .glass-effect {
+            background: rgba(15, 15, 15, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 122, 0, 0.1);
+        }
+
+        .rule-chip {
+            background: rgba(255, 122, 0, 0.2);
+            border: 1px solid rgba(255, 122, 0, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .rule-chip:hover {
+            background: rgba(255, 122, 0, 0.3);
+            transform: scale(1.05);
+        }
+
+        .follow-up-question {
+            transition: all 0.2s ease;
+        }
+
+        .follow-up-question:hover {
+            background: rgba(255, 122, 0, 0.1);
+            transform: translateX(3px);
+        }
+
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 1000;
+            margin-bottom: 4px;
+            border: 1px solid rgba(255, 122, 0, 0.3);
+        }
+
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        .rotate-slow {
+            animation: rotate 20s linear infinite;
+        }
+
+        .chat-markdown table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            background: rgba(17, 24, 39, 0.4);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .chat-markdown th {
+            background: rgba(255, 122, 0, 0.1);
+            color: #fb923c;
+            font-weight: 600;
+            text-align: left;
+            padding: 0.75rem;
+            border: 1px solid rgba(75, 85, 99, 0.4);
+        }
+
+        .chat-markdown td {
+            padding: 0.75rem;
+            border: 1px solid rgba(75, 85, 99, 0.4);
+            color: #e5e7eb;
+        }
+
+        .chat-markdown tr:nth-child(even) {
+            background: rgba(31, 41, 55, 0.3);
+        }
+
+        .chat-markdown th:first-child,
+        .chat-markdown td:first-child {
+            border-left: none;
+        }
+
+        .chat-markdown th:last-child,
+        .chat-markdown td:last-child {
+            border-right: none;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-950 text-gray-300 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="glass-effect px-4 py-4 border-b border-gray-800">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div
+                        class="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center shadow-lg border border-orange-500/30">
+                        <img src="logo.jpg" alt="Nexify Logo" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-orange-500" data-i18n="app.title">Nexify Robotics Copilot
+                        </h1>
+                        <p class="text-gray-400 text-sm mt-1" data-i18n="app.subtitle">AI assistant for FRC teams</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <!-- Export Button -->
+                    <button onclick="openExportModal()" class="p-2 text-gray-400 hover:text-gray-200 transition-colors"
+                        data-i18n-title="header.export" title="Export conversation">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div class="flex items-center space-x-1 bg-gray-800/50 rounded-lg p-1 border border-gray-700">
+                        <button id="langEn" onclick="setLanguage('en')"
+                            class="px-3 py-1 text-xs rounded-md transition-all duration-200 bg-orange-500 text-gray-900 font-medium">EN</button>
+                        <button id="langTr" onclick="setLanguage('tr')"
+                            class="px-3 py-1 text-xs rounded-md transition-all duration-200 text-gray-400 hover:text-gray-300">TR</button>
+                    </div>
+                    <span
+                        class="px-2 py-1 bg-green-900/30 text-green-400 text-xs rounded-full border border-green-800/50"
+                        data-i18n="header.version">v1.0 Stable</span>
+                    <span
+                        class="px-2 py-1 bg-orange-900/30 text-orange-400 text-xs rounded-full border border-orange-800/50"
+                        data-i18n="header.powered">Powered by Nexify AI</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-4xl mx-auto w-full px-4 py-6">
+        <!-- Chat Container -->
+        <div id="chatContainer"
+            class="glass-effect rounded-xl border border-gray-800 h-[600px] flex flex-col shadow-2xl">
+            <!-- Chat Messages -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin">
+                <!-- Empty State (shown when no messages) -->
+                <div id="emptyState" class="flex flex-col items-center justify-center h-full text-center py-12">
+                    <div
+                        class="w-24 h-24 rounded-2xl overflow-hidden flex items-center justify-center mb-8 shadow-2xl border-2 border-orange-500/50">
+                        <img src="logo.jpg" alt="Nexify Logo" class="w-full h-full object-cover">
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-200 mb-3" data-i18n="empty.welcome">Welcome to Nexify
+                        Robotics Copilot</h2>
+                    <p class="text-gray-400 mb-10 max-w-lg text-lg" data-i18n="empty.subtitle">Your AI assistant for FRC
+                        rules, kitbot information, and Java programming guidance.</p>
+
+                    <div class="space-y-3 w-full max-w-2xl">
+                        <p class="text-sm text-gray-500 mb-4 font-medium" data-i18n="empty.try">Try asking:</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <button
+                                class="example-question text-left p-4 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-orange-500/50 transition-all duration-200"
+                                data-question-key="examples.q1" data-question="Can I use aluminum for the robot frame">
+                                <span class="text-orange-400">•</span> <span data-i18n="examples.q1">Can I use aluminum
+                                    for the robot frame</span>
+                            </button>
+                            <button
+                                class="example-question text-left p-4 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-orange-500/50 transition-all duration-200"
+                                data-question-key="examples.q2" data-question="What does rule R102 mean">
+                                <span class="text-orange-400">•</span> <span data-i18n="examples.q2">What does rule R102
+                                    mean</span>
+                            </button>
+                            <button
+                                class="example-question text-left p-4 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-orange-500/50 transition-all duration-200"
+                                data-question-key="examples.q3" data-question="What are the main safety rules">
+                                <span class="text-orange-400">•</span> <span data-i18n="examples.q3">What are the main
+                                    safety rules</span>
+                            </button>
+                            <button
+                                class="example-question text-left p-4 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-orange-500/50 transition-all duration-200"
+                                data-question-key="examples.q4" data-question="How does the Kitbot drivetrain work">
+                                <span class="text-orange-400">•</span> <span data-i18n="examples.q4">How does the Kitbot
+                                    drivetrain work</span>
+                            </button>
+                            <button
+                                class="example-question text-left p-4 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-orange-500/50 transition-all duration-200"
+                                data-question-key="examples.q5" data-question="How does robot inspection work">
+                                <span class="text-orange-400">•</span> <span data-i18n="examples.q5">How does robot
+                                    inspection work</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages will be added here dynamically -->
+            </div>
+
+            <!-- Input Area -->
+            <div class="border-t border-gray-800 p-4">
+                <div class="flex space-x-3">
+                    <textarea id="questionInput"
+                        class="flex-1 bg-gray-800/50 border border-gray-700 rounded-lg px-4 py-3 text-gray-300 placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 resize-none transition-all duration-200"
+                        rows="1" maxlength="500"></textarea>
+                    <button id="askButton"
+                        class="nexify-gradient hover:opacity-90 text-gray-900 font-semibold px-6 py-3 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95">
+                        <span data-i18n="chat.ask">Ask</span>
+                    </button>
+                </div>
+                <div class="mt-2 flex justify-between items-center">
+                    <div class="text-xs text-gray-500" data-i18n="chat.inputHelp">Press Enter to send • Shift+Enter for
+                        newline • Maximum 500 characters</div>
+                    <div id="charCount" class="text-xs text-gray-500">
+                        0/500
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Tools Panel -->
+    <div id="toolsPanel"
+        class="fixed right-0 top-20 w-80 h-[calc(100vh-5rem)] bg-gray-900/95 backdrop-filter backdrop-blur-lg border-l border-gray-700 transform translate-x-full transition-transform duration-300 z-40 overflow-y-auto">
+        <div class="p-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-200" data-i18n="tools.title">Tools & Resources</h3>
+                <button onclick="toggleToolsPanel()" class="text-gray-400 hover:text-gray-200 transition-colors"
+                    data-i18n-title="tools.close" title="Close tools panel">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tool Tabs -->
+            <div class="flex space-x-2 mb-4 border-b border-gray-700">
+                <button onclick="showToolTab('rules')"
+                    class="tool-tab px-3 py-2 text-sm font-medium text-orange-400 border-b-2 border-orange-400"
+                    data-i18n="tools.tabs.rules">Rules</button>
+                <button onclick="showToolTab('calculators')"
+                    class="tool-tab px-3 py-2 text-sm font-medium text-gray-400 hover:text-gray-200"
+                    data-i18n="tools.tabs.calculators">Calculators</button>
+                <button onclick="showToolTab('inspection')"
+                    class="tool-tab px-3 py-2 text-sm font-medium text-gray-400 hover:text-gray-200"
+                    data-i18n="tools.tabs.inspection">Inspection</button>
+                <button onclick="showToolTab('timeline')"
+                    class="tool-tab px-3 py-2 text-sm font-medium text-gray-400 hover:text-gray-200"
+                    data-i18n="tools.tabs.timeline">Timeline</button>
+            </div>
+
+            <!-- Tool Content -->
+            <div id="toolContent" class="space-y-4">
+                <!-- Content will be loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Tools Toggle Button -->
+    <button id="toolsToggleBtn" onclick="toggleToolsPanel()"
+        class="fixed right-4 top-32 w-14 h-14 bg-orange-500 hover:bg-orange-600 text-gray-900 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 z-50 flex items-center justify-center border-2 border-orange-600"
+        style="z-index: 9999; position: fixed !important; right: 1rem !important; top: 8rem !important;">
+        <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd"
+                d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
+                clip-rule="evenodd" />
+        </svg>
+        <span
+            class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap"
+            data-i18n="tools.toggle">Tools</span>
+    </button>
+
+    <!-- Talk Mode Button -->
+    <button id="talkToggleBtn" onclick="toggleTalkMode()"
+        class="fixed right-4 bottom-24 w-14 h-14 bg-gray-800 hover:bg-gray-700 text-gray-100 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 z-50 flex items-center justify-center border border-gray-600"
+        style="z-index: 9999; position: fixed !important; right: 1rem !important; bottom: 6rem !important;">
+        <svg id="talkIcon" class="w-7 h-7" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd"
+                d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 004 10.93V17a1 1 0 11-2 0v-2.07z"
+                clip-rule="evenodd" />
+        </svg>
+        <span id="talkLabel"
+            class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap"
+            data-i18n="talk.labelOff">Talk</span>
+    </button>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeExportModal()"></div>
+        <div
+            class="absolute inset-4 bg-gray-900 rounded-xl shadow-2xl border border-gray-700 flex flex-col max-w-2xl mx-auto my-auto h-fit">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <h3 class="text-lg font-semibold text-gray-200" data-i18n="export.title">Export Conversation</h3>
+                <button onclick="closeExportModal()" class="text-gray-400 hover:text-gray-200 transition-colors">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="flex justify-center">
+                    <button onclick="exportChat('markdown')"
+                        class="p-4 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors w-full max-w-sm">
+                        <svg class="w-8 h-8 text-blue-400 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-5L9 2H4z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        <p class="text-sm font-medium" data-i18n="export.md">Export as Markdown</p>
+                    </button>
+                </div>
+                <div class="text-sm text-gray-400">
+                    <p data-i18n="export.note">Export includes all messages, follow-ups, and timestamps.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Viewer Modal -->
+    <div id="pdfModal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closePdfModal()"></div>
+        <div class="absolute inset-4 bg-gray-900 rounded-xl shadow-2xl border border-gray-700 flex flex-col">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <h3 class="text-lg font-semibold text-gray-200" data-i18n="pdf.title">FRC Manual Viewer</h3>
+                <button onclick="closePdfModal()" class="text-gray-400 hover:text-gray-200 transition-colors">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+            <div class="flex-1 p-4 overflow-auto">
+                <div id="pdfContent" class="bg-gray-800 rounded-lg p-6 text-gray-300">
+                    <!-- PDF content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="glass-effect border-t border-gray-800 px-4 py-4 mt-6">
+        <div class="max-w-4xl mx-auto text-center space-y-2">
+            <p class="text-gray-500 text-sm" data-i18n="footer.builtBy">Built by Doruk Doğular</p>
+            <div class="flex items-center justify-center space-x-4 text-xs text-gray-600">
+                <span data-i18n="footer.version">Nexify Robotics Copilot v1.0</span>
+                <span>•</span>
+                <span data-i18n="footer.disclaimer">Not affiliated with FIRST®</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const translations = {
+            en: {
+                'app.title': 'Nexify Robotics Copilot',
+                'app.subtitle': 'AI assistant for FRC teams',
+                'header.export': 'Export conversation',
+                'header.version': 'v1.0 Stable',
+                'header.powered': 'Powered by Nexify AI',
+                'mode.strict': 'Strict Docs',
+                'mode.mentor': 'Mentor Perspective',
+                'empty.welcome': 'Welcome to Nexify Robotics Copilot',
+                'empty.subtitle': 'Your AI assistant for FRC rules, kitbot information, and Java programming guidance.',
+                'empty.try': 'Try asking:',
+                'examples.q1': 'Can I use aluminum for the robot frame',
+                'examples.q2': 'What does rule R102 mean',
+                'examples.q3': 'What are the main safety rules',
+                'examples.q4': 'How does the Kitbot drivetrain work',
+                'examples.q5': 'How does robot inspection work',
+                'chat.ask': 'Ask',
+                'chat.inputHelp': 'Press Enter to send • Shift+Enter for newline • Maximum 500 characters',
+                'chat.errorPrefix': 'Error ',
+                'chat.thinking': 'Nexify is thinking',
+                'chat.followUps': 'Follow-up questions',
+                'chat.disclaimer': 'Always verify critical rules in the official Game Manual',
+                'chat.mentorTip': 'Mentor Tip',
+                'chat.verifiedLabel': 'Verified from FRC docs',
+                'chat.verifiedTooltip': 'This answer is based on official FRC documentation',
+                'chat.generalLabel': 'General FRC guidance',
+                'chat.generalTooltip': 'This is general guidance based on FRC experience',
+                'chat.err.unableConnect': 'Unable to connect to the server Please check your internet connection and try again',
+                'chat.err.network': 'Network error Please check your internet connection and try again',
+                'chat.err.serverUnavailable': 'Server is temporarily unavailable Please try again in a moment',
+                'chat.err.invalidRequest': 'Invalid request Please check your question and try again',
+                'chat.err.serverError': 'Server error {status}',
+                'mentorTip.frame': "Most teams use 1x1 aluminum tubing for frames because its easy to mount gearboxes and bumpers",
+                'mentorTip.steelFrame': 'Steel frames are heavier but more durable Only use steel if you need extra strength for specific mechanisms',
+                'mentorTip.welding': 'Welded frames require professional equipment and inspection Most teams use bolts rivets for easier modifications',
+                'mentorTip.safety': 'Always double-check safety rules with your lead mentor before building',
+                'mentorTip.inspection': 'Bring a copy of the rules to competition inspectors appreciate prepared teams',
+                'mentorTip.weight': 'Leave 5-10 lbs of weight margin for last-minute additions and fixes',
+                'mentorTip.dimensions': 'Measure your robot carefully Remember to include bumpers and battery in total dimensions',
+                'mentorTip.battery': 'Always carry at least 2 fully charged batteries Check voltage before each match',
+                'mentorTip.drivetrain': 'Test your drivetrain on different surfaces Most teams use 6-8 CIM motors for reliable performance',
+                'mentorTip.pneumatics': 'Check for air leaks before competition Keep spare tubing and fittings in your pit',
+                'mentorTip.programming': 'Test autonomous modes extensively Have a backup plan if sensors fail during matches',
+                'mentorTip.bumpers': 'Build bumpers to be easily removable Have red and blue sets ready for alliance colors',
+                'mentorTip.verified': 'As an experienced FRC mentor I recommend always cross-referencing critical rules with the current official manual Rules can change between seasons',
+                'mentorTip.general': 'Remember that FRC is about learning and teamwork Dont be afraid to ask for help from other teams the FRC community is incredibly supportive',
+                'chat.placeholder.1': 'Can I use aluminum for the robot frame',
+                'chat.placeholder.2': 'What does rule R102 mean',
+                'chat.placeholder.3': 'How does the Kitbot drivetrain work',
+                'chat.placeholder.4': 'What are the main safety rules',
+                'chat.placeholder.5': 'How does robot inspection work',
+                'tools.title': 'Tools & Resources',
+                'tools.close': 'Close tools panel',
+                'tools.tabs.rules': 'Rules',
+                'tools.tabs.calculators': 'Calculators',
+                'tools.tabs.inspection': 'Inspection',
+                'tools.tabs.timeline': 'Timeline',
+                'tools.toggle': 'Tools',
+                'talk.labelOff': 'Talk',
+                'talk.labelOn': 'Talk On',
+                'talk.unsupported': 'Talk mode is not supported in this browser Use Chrome',
+                'talk.errorPrefix': 'Talk error ',
+                'export.title': 'Export Conversation',
+                'export.md': 'Export as Markdown',
+                'export.note': 'Export includes all messages follow-ups and timestamps',
+                'pdf.title': 'FRC Manual Viewer',
+                'footer.builtBy': 'Built by Doruk Doğular',
+                'footer.version': 'Nexify Robotics Copilot v1.0',
+                'footer.disclaimer': 'Not affiliated with FIRST',
+                'tools.rules.categories': 'Rule Categories',
+                'tools.rules.robot': 'Robot Rules',
+                'tools.rules.game': 'Game Rules',
+                'tools.rules.safety': 'Safety Rules',
+                'tools.rules.tournament': 'Tournament Rules',
+                'tools.rules.askAi': 'Ask AI about confusing rules',
+                'tools.rules.quick': 'Quick Rule Search',
+                'tools.rules.enterRule': 'Enter rule number eg R102',
+                'tools.rules.search': 'Search Rule',
+                'tools.rules.common': 'Common Questions',
+                'tools.rules.common1': 'Robot frame requirements',
+                'tools.rules.common2': 'Legal motors this year',
+                'tools.rules.common3': 'Bumper requirements',
+                'tools.rules.common4': 'Weight limits',
+                'tools.rules.commonQ1': 'What are the robot frame requirements',
+                'tools.rules.commonQ2': 'What motors are legal this year',
+                'tools.rules.commonQ3': 'What are the bumper requirements',
+                'tools.rules.commonQ4': 'What are the weight limits',
+                'tools.calc.frameTitle': 'Frame Weight Calculator',
+                'tools.calc.length': 'Length (inches)',
+                'tools.calc.width': 'Width (inches)',
+                'tools.calc.aluminum': '6061 Aluminum',
+                'tools.calc.steel': 'Steel',
+                'tools.calc.titanium': 'Titanium',
+                'tools.calc.calcWeight': 'Calculate Weight',
+                'tools.calc.enterDimensions': 'Please enter dimensions',
+                'tools.calc.estimatedWeight': 'Estimated weight: {weight} lbs',
+                'tools.calc.perimeterNote': 'Based on 1x1 tubing perimeter',
+                'tools.calc.askFrame': 'Ask AI about this frame',
+                'tools.calc.motorTitle': 'Motor Selection Tool',
+                'tools.calc.robotWeight': 'Robot Weight (lbs)',
+                'tools.calc.targetSpeed': 'Target Speed (fps)',
+                'tools.calc.calcMotors': 'Calculate Motors',
+                'tools.calc.enterWeightSpeed': 'Please enter weight and speed',
+                'tools.calc.recommendedMotors': 'Recommended: {count} CIM motors',
+                'tools.calc.totalPower': 'Total power: {power} kW',
+                'tools.calc.askMotors': 'Ask AI about motor setup',
+                'tools.inspect.title': 'Pre-Inspection Checklist',
+                'tools.inspect.item1': 'Robot weight under 125 lbs',
+                'tools.inspect.item2': 'Frame perimeter under 120 inches',
+                'tools.inspect.item3': 'Bumpers properly mounted and numbered',
+                'tools.inspect.item4': 'All electrical connections secure',
+                'tools.inspect.run': 'Run Check',
+                'tools.inspect.ready': '✅ Ready for inspection!',
+                'tools.inspect.ask': 'Ask AI about inspection tips',
+                'tools.inspect.remaining': '{count} items left to check',
+                'tools.inspect.notReady': 'Not ready yet',
+                'tools.timeline.title': 'Competition Day Timeline',
+                'tools.timeline.item1': '6:00 AM - Pit Opens',
+                'tools.timeline.item2': '7:30 AM - Inspection Opens',
+                'tools.timeline.item3': '9:00 AM - Driver Meeting',
+                'tools.timeline.item4': '10:00 AM - Practice Matches',
+                'tools.timeline.item5': '1:00 PM - Qualification Matches',
+                'tools.timeline.item6': '6:00 PM - Alliance Selection',
+                'tools.timeline.setup': 'Setup',
+                'tools.timeline.inspection': 'Required',
+                'tools.timeline.driverMeeting': 'Mandatory',
+                'tools.timeline.practice': 'Optional',
+                'tools.timeline.qualification': 'Competition',
+                'tools.timeline.alliance': 'Playoffs',
+                'tools.timeline.ask': 'Ask AI about competition day tips',
+                'tools.timeline.pit': 'Pit Organization',
+                'tools.timeline.tools': 'Tools - left wall',
+                'tools.timeline.batteries': 'Batteries - right wall',
+                'tools.timeline.programming': 'Programming station - center',
+                'tools.timeline.spareParts': 'Spare parts - back table',
+                'tools.timeline.askPit': 'Ask AI about pit setup',
+                'tools.timeline.essential': 'Essential Items',
+                'tools.timeline.spareBattery': 'Spare battery',
+                'tools.timeline.toolKit': 'Tool kit',
+                'tools.timeline.tapeZipTies': 'Tape and zip ties',
+                'tools.timeline.safetyGlasses': 'Safety glasses',
+                'tools.timeline.askEssential': 'Ask AI what else to bring'
+                ,
+                'tools.rules.categoryPrompt': 'Tell me about the most important {category} rules for FRC this year and what teams commonly get wrong with them.',
+                'tools.rules.searchPrompt': 'What does rule {rule} mean and what are the key requirements I need to know?',
+                'tools.rules.askAboutRulesPrompt': 'What are the most confusing or commonly misunderstood FRC rules this year, and how can teams avoid violations?',
+                'tools.timeline.askAboutTimelinePrompt': 'What are the most important things to prepare for each stage of competition day, and what do teams commonly forget?',
+                'tools.timeline.askAboutPitPrompt': "What's the best way to organize an FRC pit for efficiency, and what are some pro tips for pit setup that experienced teams use?",
+                'tools.timeline.askAboutEssentialPrompt': 'Besides the basic tools and safety equipment, what are the essential items that experienced FRC teams always bring to competition?',
+                'tools.calc.askFramePrompt': "I'm planning a {material} frame that's {length}x{width} inches with estimated weight of {weight} lbs. What should I consider for FRC rules and best practices?",
+                'tools.calc.askMotorsPrompt': 'I want {count} motors and about {power} kW for a {weight} lb robot targeting {speed} fps. Is this reasonable and what drivetrain setup would you recommend?',
+                'tools.inspect.askPrompt': "I've completed the pre-inspection checklist. What are the most common issues teams face during actual FRC inspection and how can I avoid them?",
+                'export.mdHeader': '# Nexify Robotics Copilot - Conversation Export',
+                'export.date': 'Date: {date}',
+                'export.language': 'Language: {lang}',
+                'export.user': 'User',
+                'export.assistant': 'Assistant',
+                'export.followUp': 'Follow-up Question',
+                'export.verified': 'Verified',
+                'export.general': 'General',
+                'export.mentorTip': 'Mentor Tip',
+                'export.txtHeader': 'Nexify Robotics Copilot - Conversation Export',
+                'export.userPrefix': 'USER:',
+                'export.assistantPrefix': 'ASSISTANT:'
+                ,
+                'tools.inspect.helpPrompt': "I'm having trouble with these inspection items: {items}. What are the FRC requirements and best practices for these items?"
+            },
+            tr: {
+                'app.title': 'Nexify Robotik Yardımcı',
+                'app.subtitle': 'FRC takımları için yapay zeka asistanı',
+                'header.export': 'Sohbeti dışa aktar',
+                'header.version': 'v1.0 Kararlı',
+                'header.powered': 'Nexify AI ile güçlendirildi',
+                'mode.strict': 'Sıkı Dokümanlar',
+                'mode.mentor': 'Mentor Bakış Açısı',
+                'empty.welcome': 'Nexify Robotik Yardımcıya hoş geldin',
+                'empty.subtitle': 'FRC kuralları, temel robot bilgileri ve Java programlama rehberliği için yapay zeka asistanın.',
+                'empty.try': 'Şunları sorabilirsin:',
+                'examples.q1': 'Robot şasisi için alüminyum kullanabilir miyim',
+                'examples.q2': 'R102 kuralı ne anlama geliyor',
+                'examples.q3': 'Başlıca güvenlik kuralları nelerdir',
+                'examples.q4': 'Temel robot aktarma sistemi nasıl çalışır',
+                'examples.q5': 'Robot denetimi nasıl yapılır',
+                'chat.ask': 'Sor',
+                'chat.inputHelp': 'Göndermek için Enter • Yeni satır için Shift+Enter • Maksimum 500 karakter',
+                'chat.errorPrefix': 'Hata ',
+                'chat.thinking': 'Nexify düşünüyor',
+                'chat.followUps': 'Devam soruları',
+                'chat.disclaimer': 'Kritik kuralları her zaman resmi Oyun Kılavuzundan doğrula',
+                'chat.mentorTip': 'Mentor İpucu',
+                'chat.verifiedLabel': 'FRC dokümanlarından doğrulandı',
+                'chat.verifiedTooltip': 'Bu cevap resmi FRC dokümantasyonuna dayanır',
+                'chat.generalLabel': 'Genel FRC rehberliği',
+                'chat.generalTooltip': 'Bu FRC deneyimine dayalı genel bir rehberliktir',
+                'chat.err.unableConnect': 'Sunucuya bağlanılamadı İnternet bağlantını kontrol edip tekrar dene',
+                'chat.err.network': 'Ağ hatası İnternet bağlantını kontrol edip tekrar dene',
+                'chat.err.serverUnavailable': 'Sunucu geçici olarak kullanılamıyor Biraz sonra tekrar dene',
+                'chat.err.invalidRequest': 'Geçersiz istek Sorunu kontrol edip tekrar dene',
+                'chat.err.serverError': 'Sunucu hatası {status}',
+                'mentorTip.frame': 'Çoğu takım şasilerde 1x1 alüminyum profil kullanır şanzıman ve tampon montajı kolaydır',
+                'mentorTip.steelFrame': 'Çelik şasiler daha ağır ama daha dayanıklı Sadece özel mekanizmalar için ekstra güç gerekiyorsa çelik kullanın',
+                'mentorTip.welding': 'Kaynaklı şasiler profesyonel ekipman ve muayene gerektirir Çoğu takım kolay değişiklikler için cıvata perçin kullanır',
+                'mentorTip.safety': 'Üretime başlamadan önce güvenlik kurallarını mentorunla mutlaka tekrar kontrol et',
+                'mentorTip.inspection': 'Yarışmaya kuralların bir kopyasını götür muayeneciler hazırlıklı takımları sever',
+                'mentorTip.weight': 'Son dakika eklemeleri ve düzeltmeler için 5-10 lb ağırlık payı bırak',
+                'mentorTip.dimensions': 'Robotunuzu dikkatli ölçün Toplam boyutlara tamponları ve pili dahil ettiğinizden emin olun',
+                'mentorTip.battery': 'Her zaman en az 2 tam şarj edilmiş pil taşıyın Her maçtan önce voltajı kontrol edin',
+                'mentorTip.drivetrain': 'Aktarma sisteminizi farklı yüzeylerde test edin Güvenilir performans için çoğu takım 6-8 CIM motor kullanır',
+                'mentorTip.pneumatics': 'Yarışmadan önce hava sızıntılarını kontrol edin Pitinizde yedek boru ve bağlantı parçaları bulundurun',
+                'mentorTip.programming': 'Otonom modları kapsamlı test edin Maçlar sırasında sensörler arızalanırsa yedek planınız olsun',
+                'mentorTip.bumpers': 'Tamponları kolayca çıkarılabilir şekilde yapın İttifak renkleri için kırmızı ve mavi setler hazır bulundurun',
+                'mentorTip.verified': 'Deneyimli bir FRC mentoru olarak kritik kuralları her zaman mevcut resmi kılavuzla karşılaştırmanızı öneririm Kurallar sezonlar arasında değişebilir',
+                'mentorTip.general': 'Unutmayın FRC öğrenme ve takım çalışması hakkında Diğer takımlardan yardım istemekten çekinmeyin FRC topluluğu inanılmaz derecede destekleyici',
+                'chat.placeholder.1': 'Robot şasisi için alüminyum kullanabilir miyim',
+                'chat.placeholder.2': 'R102 kuralı ne anlama geliyor',
+                'chat.placeholder.3': 'Temel robot aktarma sistemi nasıl çalışır',
+                'chat.placeholder.4': 'Başlıca güvenlik kuralları nelerdir',
+                'chat.placeholder.5': 'Robot denetimi nasıl yapılır',
+                'tools.title': 'Araçlar & Kaynaklar',
+                'tools.close': 'Araç panelini kapat',
+                'tools.tabs.rules': 'Kurallar',
+                'tools.tabs.calculators': 'Hesaplayıcılar',
+                'tools.tabs.inspection': 'Denetim',
+                'tools.tabs.timeline': 'Takvim',
+                'tools.toggle': 'Araçlar',
+                'talk.labelOff': 'Talk',
+                'talk.labelOn': 'Talk On',
+                'talk.unsupported': 'Konuşma modu bu tarayıcıda desteklenmiyor Chrome kullanın',
+                'talk.errorPrefix': 'Talk error ',
+                'export.title': 'Sohbeti Dışa Aktar',
+                'export.md': 'Markdown olarak aktar',
+                'export.note': 'Dışa aktarma tüm mesajları takip sorularını ve zaman damgalarını içerir',
+                'pdf.title': 'FRC Kılavuz Görüntüleyici',
+                'footer.builtBy': 'Doruk Doğular tarafından geliştirildi',
+                'footer.version': 'Nexify Robotik Yardımcı v1.0',
+                'footer.disclaimer': 'FIRST ile bağlantılı değildir',
+                'tools.rules.categories': 'Kural Kategorileri',
+                'tools.rules.robot': 'Robot Kuralları',
+                'tools.rules.game': 'Oyun Kuralları',
+                'tools.rules.safety': 'Güvenlik Kuralları',
+                'tools.rules.tournament': 'Turnuva Kuralları',
+                'tools.rules.askAi': 'Kafa karıştıran kuralları AIa sor',
+                'tools.rules.quick': 'Hızlı Kural Arama',
+                'tools.rules.enterRule': 'Kural numarası gir örn R102',
+                'tools.rules.search': 'Kural Ara',
+                'tools.rules.common': 'Sık Sorulanlar',
+                'tools.rules.common1': 'Robot şasisi gereksinimleri',
+                'tools.rules.common2': 'Bu yıl yasal motorlar',
+                'tools.rules.common3': 'Tampon gereksinimleri',
+                'tools.rules.common4': 'Ağırlık limitleri',
+                'tools.rules.commonQ1': 'Robot şasisi gereksinimleri nelerdir',
+                'tools.rules.commonQ2': 'Bu yıl hangi motorlar yasal',
+                'tools.rules.commonQ3': 'Tampon gereksinimleri nelerdir',
+                'tools.rules.commonQ4': 'Ağırlık limitleri nelerdir',
+                'tools.calc.frameTitle': 'Şasi Ağırlık Hesaplayıcı',
+                'tools.calc.length': 'Uzunluk (inç)',
+                'tools.calc.width': 'Genişlik (inç)',
+                'tools.calc.aluminum': '6061 Alüminyum',
+                'tools.calc.steel': 'Çelik',
+                'tools.calc.titanium': 'Titanyum',
+                'tools.calc.calcWeight': 'Ağırlığı Hesapla',
+                'tools.calc.enterDimensions': 'Lütfen ölçüleri gir',
+                'tools.calc.estimatedWeight': 'Tahmini ağırlık: {weight} lb',
+                'tools.calc.perimeterNote': '1x1 profil çevresine göre',
+                'tools.calc.askFrame': 'Bu şasi için AI\'a sor',
+                'tools.calc.motorTitle': 'Motor Seçim Aracı',
+                'tools.calc.robotWeight': 'Robot Ağırlığı (lb)',
+                'tools.calc.targetSpeed': 'Hedef Hız (fps)',
+                'tools.calc.calcMotors': 'Motor Hesapla',
+                'tools.calc.enterWeightSpeed': 'Lütfen ağırlık ve hızı gir',
+                'tools.calc.recommendedMotors': 'Öneri: {count} adet CIM motor',
+                'tools.calc.totalPower': 'Toplam güç: {power} kW',
+                'tools.calc.askMotors': 'Motor kurulumu için AI\'a sor',
+                'tools.inspect.title': 'Muayene Öncesi Kontrol Listesi',
+                'tools.inspect.item1': 'Robot ağırlığı 125 lb altında',
+                'tools.inspect.item2': 'Şasi çevresi 120 inç altında',
+                'tools.inspect.item3': 'Tamponlar doğru takılı ve numaralı',
+                'tools.inspect.item4': 'Tüm elektrik bağlantıları sağlam',
+                'tools.inspect.run': 'Kontrol Et',
+                'tools.inspect.ready': '✅ Muayeneye hazırsın!',
+                'tools.inspect.ask': 'Muayene ipuçları için AI\'a sor',
+                'tools.inspect.remaining': '{count} madde kaldı',
+                'tools.inspect.notReady': 'Henüz hazır değil',
+                'tools.timeline.title': 'Yarışma Günü Takvimi',
+                'tools.timeline.item1': '06:00 - Pit Açılıyor',
+                'tools.timeline.item2': '07:30 - Muayene Başlıyor',
+                'tools.timeline.item3': '09:00 - Sürücü Toplantısı',
+                'tools.timeline.item4': '10:00 - Antrenman Maçları',
+                'tools.timeline.item5': '13:00 - Sıralama Maçları',
+                'tools.timeline.item6': '18:00 - İttifak Seçimi',
+                'tools.timeline.setup': 'Kurulum',
+                'tools.timeline.inspection': 'Gerekli',
+                'tools.timeline.driverMeeting': 'Zorunlu',
+                'tools.timeline.practice': 'Opsiyonel',
+                'tools.timeline.qualification': 'Yarışma',
+                'tools.timeline.alliance': 'Playoff',
+                'tools.timeline.ask': 'Yarışma günü ipuçlarını AI\'a sor',
+                'tools.timeline.pit': 'Pit Düzeni',
+                'tools.timeline.tools': 'Aletler - sol duvar',
+                'tools.timeline.batteries': 'Bataryalar - sağ duvar',
+                'tools.timeline.programming': 'Programlama - orta',
+                'tools.timeline.spareParts': 'Yedek parçalar - arka masa',
+                'tools.timeline.askPit': 'Pit kurulumu için AI\'a sor',
+                'tools.timeline.essential': 'Gerekli Eşyalar',
+                'tools.timeline.spareBattery': 'Yedek batarya',
+                'tools.timeline.toolKit': 'Takım çantası',
+                'tools.timeline.tapeZipTies': 'Bant ve kelepçe',
+                'tools.timeline.safetyGlasses': 'Koruyucu gözlük',
+                'tools.timeline.askEssential': 'Başka ne getirmeliyim diye AI\'a sor'
+                ,
+                'tools.rules.categoryPrompt': 'Bu yıl FRC için en önemli {category} kurallarını anlat ve takımların en sık yaptığı hataları söyle',
+                'tools.rules.searchPrompt': '{rule} kuralı ne anlama geliyor ve bilmem gereken temel gereksinimler neler',
+                'tools.rules.askAboutRulesPrompt': 'Bu yıl en çok kafa karıştıran ya da en sık yanlış anlaşılan FRC kuralları hangileri Takımlar ihlalleri nasıl önleyebilir',
+                'tools.timeline.askAboutTimelinePrompt': 'Yarışma gününün her aşaması için hazırlanması gereken en önemli şeyler neler ve takımlar en çok neyi unutuyor',
+                'tools.timeline.askAboutPitPrompt': 'Bir FRC pitini verimli olacak şekilde düzenlemenin en iyi yolu nedir Deneyimli takımların kullandığı pit kurulum ipuçları neler',
+                'tools.timeline.askAboutEssentialPrompt': 'Temel aletler ve güvenlik ekipmanları dışında deneyimli FRC takımlarının yarışmaya mutlaka getirdiği olmazsa olmaz eşyalar neler',
+                'tools.calc.askFramePrompt': '{material} bir şasi planlıyorum {length}x{width} inç tahmini ağırlık {weight} lb FRC kuralları ve iyi uygulamalar açısından nelere dikkat etmeliyim',
+                'tools.calc.askMotorsPrompt': '{weight} lb robot için {speed} fps hedefliyorum {count} motor ve yaklaşık {power} kW istiyorum Bu mantıklı mı hangi aktarma sistemi kurulumunu önerirsin',
+                'tools.inspect.askPrompt': "Denetim listesini tamamladım. Gerçek FRC denetimlerinde takımların karşılaştığı en yaygın sorunlar nelerdir",
+                'export.mdHeader': '# Nexify Robotik Yardımcı - Sohbet Dışa Aktarımı',
+                'export.date': 'Tarih {date}',
+                'export.language': 'Dil {lang}',
+                'export.user': 'Kullanıcı',
+                'export.assistant': 'Asistan',
+                'export.followUp': 'Takip Sorusu',
+                'export.verified': 'Doğrulanmış',
+                'export.general': 'Genel',
+                'export.mentorTip': 'Mentor İpucu',
+                'export.txtHeader': 'Nexify Robotik Yardımcı - Sohbet Dışa Aktarımı',
+                'export.userPrefix': 'KULLANICI',
+                'export.assistantPrefix': 'ASİSTAN',
+                'tools.inspect.helpPrompt': "Şu denetim maddeleriyle sorun yaşıyorum {items} Bunlar için FRC gereksinimleri ve iyi uygulamalar nelerdir"
+            }
+        };
+
+        function getCurrentLang() {
+            const lang = (document.documentElement.lang || 'en').toLowerCase();
+            return (lang === 'tr') ? 'tr' : 'en';
+        }
+
+        function t(key, vars) {
+            const lang = getCurrentLang();
+            const dict = translations[lang] || translations.en;
+            let val = dict[key] || translations.en[key] || key;
+            if (vars && typeof val === 'string') {
+                Object.keys(vars).forEach(k => {
+                    val = val.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k]));
+                });
+            }
+            return val;
+        }
+
+        function applyTranslations() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (key) el.textContent = t(key);
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const key = el.getAttribute('data-i18n-title');
+                if (key) el.setAttribute('title', t(key));
+            });
+            document.querySelectorAll('[data-question-key]').forEach(el => {
+                const key = el.getAttribute('data-question-key');
+                if (key) el.setAttribute('data-question', t(key));
+            });
+        }
+
+        function setLanguage(lang) {
+            const next = (lang === 'tr') ? 'tr' : 'en';
+            document.documentElement.lang = next;
+            try { localStorage.setItem('nexify_lang', next); } catch (e) { }
+
+            const enBtn = document.getElementById('langEn');
+            const trBtn = document.getElementById('langTr');
+            if (enBtn && trBtn) {
+                if (next === 'en') {
+                    enBtn.className = 'px-3 py-1 text-xs rounded-md transition-all duration-200 bg-orange-500 text-gray-900 font-medium';
+                    trBtn.className = 'px-3 py-1 text-xs rounded-md transition-all duration-200 text-gray-400 hover:text-gray-300';
+                } else {
+                    trBtn.className = 'px-3 py-1 text-xs rounded-md transition-all duration-200 bg-orange-500 text-gray-900 font-medium';
+                    enBtn.className = 'px-3 py-1 text-xs rounded-md transition-all duration-200 text-gray-400 hover:text-gray-300';
+                }
+            }
+
+            applyTranslations();
+            if (window.chatApp) window.chatApp.updatePlaceholderStrings();
+        }
+
+        class ChatApp {
+            constructor() {
+                this.chatMessages = document.getElementById('chatMessages');
+                this.questionInput = document.getElementById('questionInput');
+                this.askButton = document.getElementById('askButton');
+                this.emptyState = document.getElementById('emptyState');
+                this.charCount = document.getElementById('charCount');
+                this.isLoading = false;
+                this.hasMessages = false;
+                this.lastAssistantAnswer = '';
+
+                this.chunks = [];
+                this.loadChunks();
+
+                this.initEventListeners();
+                this.initTextareaResize();
+                this.updatePlaceholderStrings();
+                this.startPlaceholderRotation();
+            }
+
+            async loadChunks() {
+                try {
+                    const res = await fetch('smart_chunks.json');
+                    if (res.ok) {
+                        this.chunks = await res.json();
+                        console.log(`Loaded ${this.chunks.length} smart chunks for local RAG.`);
+                    }
+                } catch (e) {
+                    console.error("Failed to load knowledge base:", e);
+                }
+            }
+
+            getSearchScore(chunkText, query) {
+                const BILINGUAL_MAP = {
+                    'puan': 'score point points',
+                    'otonom': 'autonomous auto otonom',
+                    'şasi': 'frame perimeter chassis bumper şasi',
+                    'motor': 'motor actuator torque',
+                    'tırmanma': 'climb level rung tower tırmanma',
+                    'ceza': 'penalty foul violation kart card ceza',
+                    'robot': 'robot robotik construction rules',
+                    'boyut': 'size dimension weight limit expansion boyut',
+                    'yükseklik': 'height level vertical'
+                };
+
+                const queryLower = query.toLowerCase();
+                const textLower = chunkText.toLowerCase();
+                let score = 0;
+
+                if (textLower.includes(queryLower)) score += 50;
+
+                const ruleMatch = query.toUpperCase().match(/\b([RGHIT]\d{2,4})\b/);
+                if (ruleMatch && textLower.includes(ruleMatch[1].toLowerCase())) score += 200;
+
+                const words = queryLower.split(/\W+/).filter(w => w.length >= 3);
+                words.forEach(word => {
+                    if (textLower.includes(word)) score += 10;
+                    for (const [tr, en] of Object.entries(BILINGUAL_MAP)) {
+                        if (word.includes(tr) || tr.includes(word)) {
+                            en.split(' ').forEach(token => {
+                                if (textLower.includes(token)) score += 15;
+                            });
+                        }
+                    }
+                });
+                return score;
+            }
+
+            updatePlaceholderStrings() {
+                this.placeholders = [
+                    t('chat.placeholder.1'),
+                    t('chat.placeholder.2'),
+                    t('chat.placeholder.3'),
+                    t('chat.placeholder.4'),
+                    t('chat.placeholder.5')
+                ];
+                this.currentPlaceholderIndex = 0;
+                this.updatePlaceholder();
+            }
+
+            initEventListeners() {
+                this.askButton.addEventListener('click', () => this.handleAsk());
+                this.questionInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.handleAsk();
+                    }
+                });
+
+                // Character counter
+                this.questionInput.addEventListener('input', () => {
+                    this.updateCharCount();
+                    this.autoResizeTextarea();
+                });
+
+                // Example question buttons
+                document.querySelectorAll('.example-question').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const question = e.target.getAttribute('data-question');
+                        this.questionInput.value = question;
+                        this.updateCharCount();
+                        this.handleAsk();
+                    });
+                });
+            }
+
+            startPlaceholderRotation() {
+                this.updatePlaceholder();
+                setInterval(() => {
+                    this.updatePlaceholder();
+                }, 4000);
+            }
+
+            updatePlaceholder() {
+                this.questionInput.placeholder = this.placeholders[this.currentPlaceholderIndex];
+                this.currentPlaceholderIndex = (this.currentPlaceholderIndex + 1) % this.placeholders.length;
+            }
+
+            initTextareaResize() {
+                // Set initial height
+                this.questionInput.style.height = 'auto';
+                this.questionInput.style.height = this.questionInput.scrollHeight + 'px';
+            }
+
+            updateCharCount() {
+                const length = this.questionInput.value.length;
+                this.charCount.textContent = `${length}/500`;
+
+                if (length > 450) {
+                    this.charCount.classList.add('text-red-400');
+                    this.charCount.classList.remove('text-gray-500');
+                } else {
+                    this.charCount.classList.remove('text-red-400');
+                    this.charCount.classList.add('text-gray-500');
+                }
+            }
+
+            autoResizeTextarea() {
+                this.questionInput.style.height = 'auto';
+                const maxHeight = 120; // Max height for textarea
+                const newHeight = Math.min(this.questionInput.scrollHeight, maxHeight);
+                this.questionInput.style.height = newHeight + 'px';
+            }
+
+            async handleAsk() {
+                let question = this.questionInput.value.trim();
+                // Strip all punctuation for stability
+                question = question.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g, "").replace(/\s{2,}/g, " ").trim();
+
+                if (!question || this.isLoading) return;
+
+                this.addUserMessage(question);
+                this.questionInput.value = '';
+                this.updateCharCount();
+                this.setLoading(true);
+
+                try {
+                    const response = await fetch('/ask', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ question, lang: document.documentElement.lang })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || `Server Error: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    this.addBotMessage(data.answer, data.usedChunks);
+                } catch (error) {
+                    console.error('Ask Error:', error);
+                    this.addErrorMessage(error.message || t('chat.err.unableConnect'));
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+            addUserMessage(question) {
+                this.hideEmptyState();
+
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'flex items-start space-x-3 message-fade-in';
+                const time = new Date().toLocaleTimeString(document.documentElement.lang === 'tr' ? 'tr-TR' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+                messageDiv.innerHTML = `
+                    <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
+                        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="bg-blue-900/30 border border-blue-800/50 rounded-lg p-4 shadow-lg">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs text-blue-400 font-medium">${this.escapeHtml(t('export.user'))}</span>
+                                <span class="text-xs text-gray-500">${time}</span>
+                            </div>
+                            <p class="text-gray-200 leading-relaxed">${this.escapeHtml(question)}</p>
+                        </div>
+                    </div>
+                `;
+                this.chatMessages.appendChild(messageDiv);
+                this.smoothScrollToBottom();
+            }
+
+            addBotMessage(answer, usedChunks) {
+                this.removeLoadingMessage();
+
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'flex items-start space-x-3 message-fade-in';
+
+                const isVerified = true;
+                const confidenceLabel = t('export.verified');
+                const confidenceClass = 'text-green-400';
+                const confidenceDot = 'bg-green-400';
+
+                const processedAnswer = this.processAnswer(answer);
+
+                messageDiv.innerHTML = `
+                    <div class="w-8 h-8 nexify-gradient rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
+                        <svg class="w-5 h-5 text-gray-900" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-4 shadow-lg">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs text-orange-400 font-medium">${this.escapeHtml(t('export.assistant'))}</span>
+                                    <div class="flex items-center space-x-1 text-xs ${confidenceClass}">
+                                        <div class="w-2 h-2 ${confidenceDot} rounded-full"></div>
+                                        <span>${this.escapeHtml(confidenceLabel)}</span>
+                                    </div>
+                                </div>
+                                <span class="text-xs text-gray-500">${new Date().toLocaleTimeString(document.documentElement.lang === 'tr' ? 'tr-TR' : 'en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                            </div>
+                            <div class="text-gray-200 leading-relaxed">${processedAnswer}</div>
+                        </div>
+                    </div>
+                `;
+
+                this.chatMessages.appendChild(messageDiv);
+                this.smoothScrollToBottom();
+
+                this.lastAssistantAnswer = String(answer || '');
+
+                if (window.handleAssistantSpokenReply) {
+                    window.handleAssistantSpokenReply(answer);
+                }
+            }
+
+            addErrorMessage(error) {
+                this.removeLoadingMessage();
+
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'flex items-start space-x-3 message-fade-in';
+                messageDiv.innerHTML = `
+                    <div class="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
+                        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="bg-red-900/30 border border-red-800/50 rounded-lg p-4 shadow-lg">
+                            <p class="text-red-300">Error: ${this.escapeHtml(error)}</p>
+                        </div>
+                    </div>
+                `;
+                this.chatMessages.appendChild(messageDiv);
+                this.smoothScrollToBottom();
+            }
+
+            setLoading(loading, loadingText) {
+                this.isLoading = loading;
+                this.askButton.disabled = loading;
+                this.questionInput.disabled = loading;
+
+                if (loading) {
+                    this.addLoadingMessage(loadingText);
+                }
+            }
+
+            addLoadingMessage(loadingText) {
+                this.removeLoadingMessage();
+                const messageDiv = document.createElement('div');
+                messageDiv.id = 'loadingMessage';
+                messageDiv.className = 'flex items-start space-x-3 message-fade-in';
+                messageDiv.innerHTML = `
+                    <div class="w-8 h-8 nexify-gradient rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
+                        <svg class="w-5 h-5 text-gray-900" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-4 shadow-lg">
+                            <div class="flex items-center space-x-2">
+                                <div class="flex space-x-1">
+                                    <div class="w-2 h-2 bg-orange-400 rounded-full typing-indicator"></div>
+                                    <div class="w-2 h-2 bg-orange-400 rounded-full typing-indicator"></div>
+                                    <div class="w-2 h-2 bg-orange-400 rounded-full typing-indicator"></div>
+                                </div>
+                                <span class="text-gray-400 text-sm">${this.escapeHtml(loadingText ? loadingText : t('chat.thinking'))}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                this.chatMessages.appendChild(messageDiv);
+                this.smoothScrollToBottom();
+            }
+
+            removeLoadingMessage() {
+                const loadingMessage = document.getElementById('loadingMessage');
+                if (loadingMessage) {
+                    loadingMessage.remove();
+                }
+            }
+
+            processAnswer(answer) {
+                if (typeof marked === 'undefined') return answer;
+
+                // Configure marked
+                marked.setOptions({
+                    headerIds: false,
+                    mangle: false,
+                    breaks: true
+                });
+
+                // Parse markdown
+                let processed = marked.parse(answer);
+
+                // Highlight rule IDs (R102, G403, H201, etc.)
+                processed = processed.replace(/\b([A-Z]\d{3,4})\b/g,
+                    '<span class="rule-chip px-2 py-1 rounded-md text-xs font-medium text-orange-300 cursor-pointer" onclick="searchRule(\'$1\')">$1</span>'
+                );
+
+                // Initialize a temporary div to use KaTeX auto-render
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = processed;
+
+                if (typeof renderMathInElement !== 'undefined') {
+                    renderMathInElement(tempDiv, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false },
+                            { left: '\\(', right: '\\)', display: false },
+                            { left: '\\begin{equation}', right: '\\end{equation}', display: true },
+                            { left: '\\begin{align}', right: '\\end{align}', display: true },
+                            { left: '\\begin{alignat}', right: '\\end{alignat}', display: true },
+                            { left: '\\begin{gather}', right: '\\end{gather}', display: true },
+                            { left: '\\begin{CD}', right: '\\end{CD}', display: true },
+                            { left: '\\[', right: '\\]', display: true }
+                        ],
+                        throwOnError: false
+                    });
+                }
+
+                return `<div class="chat-markdown">${tempDiv.innerHTML}</div>`;
+            }
+
+            hideEmptyState() {
+                if (!this.hasMessages) {
+                    this.emptyState.style.display = 'none';
+                    this.hasMessages = true;
+                }
+            }
+
+            smoothScrollToBottom() {
+                setTimeout(() => {
+                    this.chatMessages.scrollTo({
+                        top: this.chatMessages.scrollHeight,
+                        behavior: 'smooth'
+                    });
+                }, 100);
+            }
+
+            scrollToBottom() {
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Global functions for onclick handlers
+        function searchRule(ruleId) {
+            const cleaned = String(ruleId || '').trim();
+            if (!cleaned) return;
+            const question = t('tools.rules.searchPrompt', { rule: cleaned });
+            askQuestion(question);
+        }
+
+        function askFollowUp(question) {
+            const app = window.chatApp;
+            if (app) {
+                app.questionInput.value = question;
+                app.updateCharCount();
+                app.handleAsk();
+            }
+        }
+
+        const MANUAL_PDF_URL = '';
+
+        function openPdfModal(content = '') {
+            const modal = document.getElementById('pdfModal');
+            const pdfContent = document.getElementById('pdfContent');
+
+            if (MANUAL_PDF_URL) {
+                const safeTitle = this && this.t ? this.t('pdf.title') : '';
+                pdfContent.innerHTML = `
+                    <iframe
+                        title="${safeTitle}"
+                        src="${MANUAL_PDF_URL}"
+                        class="w-full h-[70vh] rounded-lg border border-gray-700"
+                    ></iframe>
+                `;
+            } else {
+                const hint = (document.documentElement.lang === 'tr')
+                    ? 'Bu projede yerel bir PDF dosyası ayarlı değil. Bir PDF URL\'si ekleyerek kılavuzu burada gösterebilirsin.'
+                    : 'No local PDF is configured for this project. You can show the manual here by setting a PDF URL.';
+                pdfContent.innerHTML = `
+                    <div class="space-y-3">
+                        <p class="text-gray-300">${hint}</p>
+                        <p class="text-gray-400 text-sm">MANUAL_PDF_URL (index.html) alanına PDF linkini koy.</p>
+                        ${content ? `<div class="mt-4 p-3 bg-gray-900/40 border border-gray-700 rounded-lg">${content}</div>` : ''}
+                    </div>
+                `;
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closePdfModal() {
+            const modal = document.getElementById('pdfModal');
+            modal.classList.add('hidden');
+        }
+
+        function toggleToolsPanel() {
+            const panel = document.getElementById('toolsPanel');
+            const button = document.getElementById('toolsToggleBtn');
+
+            if (panel) {
+                const isOpen = !panel.classList.contains('translate-x-full');
+
+                if (isOpen) {
+                    // Close panel
+                    panel.classList.add('translate-x-full');
+                    // Show button
+                    button.style.display = 'flex';
+                } else {
+                    // Open panel
+                    panel.classList.remove('translate-x-full');
+                    // Hide button completely
+                    button.style.display = 'none';
+
+                    // Load default rules tab if first time opening
+                    showToolTab('rules');
+                }
+            }
+        }
+
+        function showToolTab(tabName) {
+            // Update tab styling
+            document.querySelectorAll('.tool-tab').forEach(tab => {
+                tab.classList.remove('text-orange-400', 'border-b-2', 'border-orange-400');
+                tab.classList.add('text-gray-400');
+            });
+
+            const activeTab = document.querySelector(`[onclick="showToolTab('${tabName}')"]`);
+            activeTab.classList.remove('text-gray-400');
+            activeTab.classList.add('text-orange-400', 'border-b-2', 'border-orange-400');
+
+            // Load tab content
+            const content = document.getElementById('toolContent');
+
+            switch (tabName) {
+                case 'rules':
+                    content.innerHTML = getRulesExplorerContent();
+                    break;
+                case 'calculators':
+                    content.innerHTML = getCalculatorsContent();
+                    break;
+                case 'inspection':
+                    content.innerHTML = getInspectionContent();
+                    break;
+                case 'timeline':
+                    content.innerHTML = getTimelineContent();
+                    break;
+            }
+        }
+
+        function getRulesExplorerContent() {
+            return `
+                <div class="space-y-4">
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.rules.categories')}</h4>
+                        <div class="space-y-2">
+                            <button onclick="exploreRuleCategory('robot')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                                <span class="text-orange-400">🤖</span> ${t('tools.rules.robot')}
+                            </button>
+                            <button onclick="exploreRuleCategory('game')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                                <span class="text-orange-400">🎮</span> ${t('tools.rules.game')}
+                            </button>
+                            <button onclick="exploreRuleCategory('safety')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                                <span class="text-orange-400">⚠️</span> ${t('tools.rules.safety')}
+                            </button>
+                            <button onclick="exploreRuleCategory('tournament')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                                <span class="text-orange-400">🏆</span> ${t('tools.rules.tournament')}
+                            </button>
+                        </div>
+                        <button onclick="askAboutRules()" class="mt-3 w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                            ${t('tools.rules.askAi')}
+                        </button>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.rules.quick')}</h4>
+                        <input type="text" id="ruleSearchInput" placeholder="${t('tools.rules.enterRule')}" class="w-full p-2 bg-gray-700 rounded-lg text-gray-300 placeholder-gray-500" onkeypress="if(event.key==='Enter') searchRule(this.value)">
+                        <button onclick="searchRuleFromInput()" class="mt-2 w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                            ${t('tools.rules.search')}
+                        </button>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.rules.common')}</h4>
+                        <div class="space-y-2">
+                            <button onclick="askQuestion('${t('tools.rules.commonQ1')}')" class="w-full text-left p-2 bg-gray-700 hover:bg-gray-600 rounded text-sm text-gray-300 transition-colors">
+                                • ${t('tools.rules.common1')}
+                            </button>
+                            <button onclick="askQuestion('${t('tools.rules.commonQ2')}')" class="w-full text-left p-2 bg-gray-700 hover:bg-gray-600 rounded text-sm text-gray-300 transition-colors">
+                                • ${t('tools.rules.common2')}
+                            </button>
+                            <button onclick="askQuestion('${t('tools.rules.commonQ3')}')" class="w-full text-left p-2 bg-gray-700 hover:bg-gray-600 rounded text-sm text-gray-300 transition-colors">
+                                • ${t('tools.rules.common3')}
+                            </button>
+                            <button onclick="askQuestion('${t('tools.rules.commonQ4')}')" class="w-full text-left p-2 bg-gray-700 hover:bg-gray-600 rounded text-sm text-gray-300 transition-colors">
+                                • ${t('tools.rules.common4')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getCalculatorsContent() {
+            return `
+                <div class="space-y-4">
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.calc.frameTitle')}</h4>
+                        <div class="space-y-3">
+                            <input type="number" id="frameLength" placeholder="${t('tools.calc.length')}" class="w-full p-2 bg-gray-700 rounded-lg text-gray-300 placeholder-gray-500">
+                            <input type="number" id="frameWidth" placeholder="${t('tools.calc.width')}" class="w-full p-2 bg-gray-700 rounded-lg text-gray-300 placeholder-gray-500">
+                            <select id="frameMaterial" class="w-full p-2 bg-gray-700 rounded-lg text-gray-300">
+                                <option value="aluminum">${t('tools.calc.aluminum')}</option>
+                                <option value="steel">${t('tools.calc.steel')}</option>
+                                <option value="titanium">${t('tools.calc.titanium')}</option>
+                            </select>
+                            <button onclick="calculateFrameWeight()" class="w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                                ${t('tools.calc.calcWeight')}
+                            </button>
+                            <div id="weightResult" class="text-sm text-gray-400 mt-2"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.calc.motorTitle')}</h4>
+                        <div class="space-y-3">
+                            <input type="number" id="robotWeight" placeholder="${t('tools.calc.robotWeight')}" class="w-full p-2 bg-gray-700 rounded-lg text-gray-300 placeholder-gray-500">
+                            <input type="number" id="targetSpeed" placeholder="${t('tools.calc.targetSpeed')}" class="w-full p-2 bg-gray-700 rounded-lg text-gray-300 placeholder-gray-500">
+                            <button onclick="calculateMotorNeeds()" class="w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                                ${t('tools.calc.calcMotors')}
+                            </button>
+                            <div id="motorResult" class="text-sm text-gray-400 mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getInspectionContent() {
+            return `
+                <div class="space-y-4">
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.inspect.title')}</h4>
+                        <div class="space-y-2" id="inspectionContent">
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.inspect.item1')}</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.inspect.item2')}</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.inspect.item3')}</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.inspect.item4')}</span>
+                            </label>
+                        </div>
+                        <button onclick="runInspectionCheck()" class="mt-4 w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                            ${t('tools.inspect.run')}
+                        </button>
+                        <div id="inspectionResult" class="text-sm text-gray-400 mt-2"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getTimelineContent() {
+            return `
+                <div class="space-y-4">
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.timeline.title')}</h4>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                                <span class="text-sm">${t('tools.timeline.item1')}</span>
+                                <span class="text-xs text-orange-400">${t('tools.timeline.setup')}</span>
+                            </div>
+                            <div class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                                <span class="text-sm">${t('tools.timeline.item2')}</span>
+                                <span class="text-xs text-orange-400">${t('tools.timeline.inspection')}</span>
+                            </div>
+                            <div class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                                <span class="text-sm">${t('tools.timeline.item3')}</span>
+                                <span class="text-xs text-orange-400">${t('tools.timeline.driverMeeting')}</span>
+                            </div>
+                            <div class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                                <span class="text-sm">${t('tools.timeline.item4')}</span>
+                                <span class="text-xs text-orange-400">${t('tools.timeline.practice')}</span>
+                            </div>
+                            <div class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                                <span class="text-sm">${t('tools.timeline.item5')}</span>
+                                <span class="text-xs text-orange-400">${t('tools.timeline.qualification')}</span>
+                            </div>
+                            <div class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                                <span class="text-sm">${t('tools.timeline.item6')}</span>
+                                <span class="text-xs text-orange-400">${t('tools.timeline.alliance')}</span>
+                            </div>
+                        </div>
+                        <button onclick="askAboutTimeline()" class="mt-3 w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                            ${t('tools.timeline.ask')}
+                        </button>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.timeline.pit')}</h4>
+                        <div class="space-y-2">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-orange-400">🔧</span>
+                                <span class="text-sm">${t('tools.timeline.tools')}</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-orange-400">🔋</span>
+                                <span class="text-sm">${t('tools.timeline.batteries')}</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-orange-400">💻</span>
+                                <span class="text-sm">${t('tools.timeline.programming')}</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-orange-400">📋</span>
+                                <span class="text-sm">${t('tools.timeline.spareParts')}</span>
+                            </div>
+                        </div>
+                        <button onclick="askAboutPitOrganization()" class="mt-3 w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                            ${t('tools.timeline.askPit')}
+                        </button>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-200 mb-3">${t('tools.timeline.essential')}</h4>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.timeline.spareBattery')}</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.timeline.toolKit')}</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.timeline.tapeZipTies')}</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" class="rounded text-orange-500">
+                                <span>${t('tools.timeline.safetyGlasses')}</span>
+                            </label>
+                        </div>
+                        <button onclick="askAboutEssentialItems()" class="mt-3 w-full bg-orange-500 hover:bg-orange-600 text-gray-900 font-medium py-2 rounded-lg transition-colors">
+                            ${t('tools.timeline.askEssential')}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function exploreRuleCategory(category) {
+            const question = t('tools.rules.categoryPrompt', { category });
+            askQuestion(question);
+        }
+
+        function searchRuleFromInput() {
+            const ruleNumber = document.getElementById('ruleSearchInput').value.trim();
+            if (ruleNumber) {
+                const question = t('tools.rules.searchPrompt', { rule: ruleNumber });
+                askQuestion(question);
+            }
+        }
+
+        function askAboutRules() {
+            const question = t('tools.rules.askAboutRulesPrompt');
+            askQuestion(question);
+        }
+
+        function askAboutTimeline() {
+            const question = t('tools.timeline.askAboutTimelinePrompt');
+            askQuestion(question);
+        }
+
+        function askAboutPitOrganization() {
+            const question = t('tools.timeline.askAboutPitPrompt');
+            askQuestion(question);
+        }
+
+        function askAboutEssentialItems() {
+            const question = t('tools.timeline.askAboutEssentialPrompt');
+            askQuestion(question);
+        }
+
+        function askQuestion(question) {
+            const app = window.chatApp;
+            if (app) {
+                app.questionInput.value = question;
+                app.updateCharCount();
+                app.handleAsk();
+                toggleToolsPanel();
+            }
+        }
+
+        function calculateFrameWeight() {
+            const length = parseFloat(document.getElementById('frameLength').value) || 0;
+            const width = parseFloat(document.getElementById('frameWidth').value) || 0;
+            const material = document.getElementById('frameMaterial').value;
+
+            if (!length || !width) {
+                document.getElementById('weightResult').innerHTML = '<span class="text-orange-400">' + t('tools.calc.enterDimensions') + '</span>';
+                return;
+            }
+
+            const densities = {
+                aluminum: 0.101,
+                steel: 0.283,
+                titanium: 0.160
+            };
+
+            const perimeter = 2 * (length + width);
+            const weight = perimeter * densities[material];
+
+            document.getElementById('weightResult').innerHTML =
+                `<span class="text-orange-400">${t('tools.calc.estimatedWeight', { weight: weight.toFixed(2) })}</span><br>` +
+                `<span class="text-xs">${t('tools.calc.perimeterNote')}</span><br>` +
+                `<button onclick="askAboutFrame('${material}', ${weight.toFixed(2)}, ${length}, ${width})" class="mt-2 text-xs bg-orange-500 hover:bg-orange-600 text-gray-900 px-2 py-1 rounded transition-colors">${t('tools.calc.askFrame')}</button>`;
+        }
+
+        function calculateMotorNeeds() {
+            const weight = parseFloat(document.getElementById('robotWeight').value) || 0;
+            const speed = parseFloat(document.getElementById('targetSpeed').value) || 0;
+
+            if (!weight || !speed) {
+                document.getElementById('motorResult').innerHTML = '<span class="text-orange-400">' + t('tools.calc.enterWeightSpeed') + '</span>';
+                return;
+            }
+
+            const motorCount = Math.ceil(weight / 30);
+            const recommendedPower = (weight * speed * 0.5).toFixed(1);
+
+            document.getElementById('motorResult').innerHTML =
+                `<span class="text-orange-400">${t('tools.calc.recommendedMotors', { count: motorCount })}</span><br>` +
+                `<span class="text-xs">${t('tools.calc.totalPower', { power: recommendedPower })}</span><br>` +
+                `<button onclick="askAboutMotors(${motorCount}, ${recommendedPower}, ${weight}, ${speed})" class="mt-2 text-xs bg-orange-500 hover:bg-orange-600 text-gray-900 px-2 py-1 rounded transition-colors">${t('tools.calc.askMotors')}</button>`;
+        }
+
+        function askAboutFrame(material, weight, length, width) {
+            const question = t('tools.calc.askFramePrompt', { material, weight, length, width });
+            const app = window.chatApp;
+            if (app) {
+                app.questionInput.value = question;
+                app.updateCharCount();
+                app.handleAsk();
+                toggleToolsPanel(); // Close tools panel
+            }
+        }
+
+        function askAboutMotors(motorCount, recommendedPower, weight, speed) {
+            const question = t('tools.calc.askMotorsPrompt', { count: motorCount, power: recommendedPower, weight, speed });
+            const app = window.chatApp;
+            if (app) {
+                app.questionInput.value = question;
+                app.updateCharCount();
+                app.handleAsk();
+                toggleToolsPanel();
+            }
+        }
+
+        function runInspectionCheck() {
+            const checkboxes = document.querySelectorAll('#inspectionContent input[type="checkbox"]');
+            const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+            const total = checkboxes.length;
+
+            const result = document.getElementById('inspectionResult');
+            if (checked === total) {
+                result.innerHTML = '<span class="text-green-400">' + t('tools.inspect.ready') + '</span><br><button onclick="askAboutInspection()" class="mt-2 text-xs bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded transition-colors">' + t('tools.inspect.ask') + '</button>';
+            } else {
+                const uncheckedItems = total - checked;
+                const failedItems = [];
+
+                checkboxes.forEach((cb, index) => {
+                    if (!cb.checked) {
+                        const label = cb.parentElement.querySelector('span').textContent;
+                        failedItems.push(label);
+                    }
+                });
+
+                result.innerHTML = `<span class="text-orange-400">${t('tools.inspect.notReady')} (${t('tools.inspect.remaining', { count: uncheckedItems })}):</span><br>` +
+                    failedItems.map(item => `<span class="text-xs">• ${item}</span>`).join('<br>');
+            }
+        }
+
+        function askAboutInspection() {
+            const question = t('tools.inspect.askPrompt');
+            const app = window.chatApp;
+            if (app) {
+                app.questionInput.value = question;
+                app.updateCharCount();
+                app.handleAsk();
+                toggleToolsPanel();
+            }
+        }
+
+        function askAboutInspectionHelp(items) {
+            const question = t('tools.inspect.helpPrompt', { items });
+            const app = window.chatApp;
+            if (app) {
+                app.questionInput.value = question;
+                app.updateCharCount();
+                app.handleAsk();
+                toggleToolsPanel();
+            }
+        }
+
+        function openExportModal() {
+            document.getElementById('exportModal').classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.add('hidden');
+        }
+
+        // Talk mode (ChatGPT-like voice conversation)
+        let talkModeEnabled = false;
+        let talkListening = false;
+        let talkRecognition = null;
+        let talkSpeaking = false;
+        let talkVoice = null;
+        let talkAbortRequested = false;
+        let talkVoicesReady = false;
+        let talkUtteranceQueue = [];
+        let talkQueueIndex = 0;
+
+        let talkUiState = 'idle';
+        let talkLastSpokenPlain = '';
+        let talkLastSpokenAt = 0;
+        let talkSttIgnoreUntil = 0;
+        let talkSilenceTimer = null;
+        let talkInterimBuffer = '';
+
+        let talkVadRunning = false;
+        let talkVadStream = null;
+        let talkVadAudioContext = null;
+        let talkVadAnalyser = null;
+        let talkVadData = null;
+        let talkVadRaf = null;
+        let talkVadAboveCount = 0;
+        let talkVadLastTriggerAt = 0;
+        let talkVadStartedAt = 0;
+        let talkVadStartTimeout = null;
+
+        function toggleTalkMode() {
+            talkModeEnabled = !talkModeEnabled;
+
+            const btn = document.getElementById('talkToggleBtn');
+            const label = document.getElementById('talkLabel');
+            if (btn) {
+                if (talkModeEnabled) {
+                    if (label) label.textContent = t('talk.labelOn');
+                    talkSetUiState('listening');
+                    startTalkListening();
+                } else {
+                    if (label) label.textContent = t('talk.labelOff');
+                    talkSetUiState('idle');
+                    stopTalkListening();
+                    stopSpeaking();
+                }
+            }
+        }
+
+        function talkSetUiState(state) {
+            talkUiState = state;
+            const btn = document.getElementById('talkToggleBtn');
+            if (!btn) return;
+
+            // Keep positioning styles; only swap colors/animation.
+            const base = 'fixed right-4 bottom-24 w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 z-50 flex items-center justify-center border';
+            if (!talkModeEnabled) {
+                btn.className = `${base} bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-600`;
+                btn.classList.remove('talk-anim');
+                return;
+            }
+
+            if (state === 'speaking') {
+                btn.className = `${base} bg-blue-500 hover:bg-blue-600 text-gray-900 border border-blue-600`;
+                btn.classList.add('talk-anim');
+            } else if (state === 'listening') {
+                btn.className = `${base} bg-orange-500 hover:bg-orange-600 text-gray-900 border border-orange-600`;
+                btn.classList.add('talk-anim');
+            } else {
+                btn.className = `${base} bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-600`;
+                btn.classList.remove('talk-anim');
+            }
+        }
+
+        function normalizeEchoText(s) {
+            return String(s || '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .replace(/[^a-z0-9ğüşöçıİ\s]/gi, '')
+                .trim();
+        }
+
+        function isTranscriptLikelyFromAssistant(transcript) {
+            const t = normalizeEchoText(transcript);
+            const a = normalizeEchoText(talkLastSpokenPlain);
+            if (!t || !a) return false;
+
+            // If transcript is a substring of what we just spoke, it's echo.
+            if (a.includes(t)) return true;
+            // If transcript shares a long prefix with last spoken.
+            const prefix = a.slice(0, Math.min(30, a.length));
+            if (prefix && t.includes(prefix)) return true;
+
+            return false;
+        }
+
+        function startTalkListening() {
+            if (!talkModeEnabled) return;
+            if (talkListening) return;
+            if (talkSpeaking) return;
+
+            // If TTS is currently speaking, don't start STT.
+            // Otherwise the recognition lifecycle can interrupt speech playback.
+            if (talkSpeaking) return;
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                if (window.chatApp) window.chatApp.addErrorMessage(t('talk.unsupported'));
+                talkModeEnabled = false;
+                return;
+            }
+
+            talkRecognition = new SpeechRecognition();
+            talkRecognition.continuous = true; // Set to true to avoid premature browser cutoff
+            talkRecognition.interimResults = true;
+            talkRecognition.lang = (document.documentElement.lang === 'tr') ? 'tr-TR' : 'en-US';
+
+            talkInterimBuffer = '';
+
+            talkRecognition.onresult = function (event) {
+                if (talkSpeaking) return;
+                const now = Date.now();
+                if (now < talkSttIgnoreUntil) return;
+
+                if (talkSilenceTimer) clearTimeout(talkSilenceTimer);
+
+                let currentText = '';
+                for (let i = 0; i < event.results.length; ++i) {
+                    currentText += event.results[i][0].transcript;
+                }
+
+                if (currentText.trim()) {
+                    talkInterimBuffer = currentText;
+                    // Show in input so user sees we are listening
+                    if (window.chatApp) {
+                        window.chatApp.questionInput.value = talkInterimBuffer;
+                        window.chatApp.updateCharCount();
+                    }
+
+                    // Reset silence timer - wait 2 seconds of total silence before sending
+                    talkSilenceTimer = setTimeout(() => {
+                        const finalTranscript = talkInterimBuffer.trim();
+                        if (finalTranscript && !isTranscriptLikelyFromAssistant(finalTranscript)) {
+                            stopTalkListening();
+                            if (window.chatApp) {
+                                window.chatApp.handleAsk();
+                            }
+                        }
+                    }, 2000);
+                }
+            };
+
+            talkRecognition.onerror = function (event) {
+                // Don’t hard-fail on no-speech; just stop.
+                talkListening = false;
+                const err = event && event.error ? String(event.error) : '';
+
+                if (err === 'aborted') {
+                    talkAbortRequested = false;
+                    return;
+                }
+
+                if (err && err !== 'no-speech' && err !== 'aborted') {
+                    if (window.chatApp) window.chatApp.addErrorMessage(t('talk.errorPrefix') + err);
+                }
+            };
+
+            talkRecognition.onend = function () {
+                talkListening = false;
+                // If talk mode is still on, keep listening for the next turn
+                // but never while speaking.
+                if (talkModeEnabled && !talkSpeaking) {
+                    setTimeout(() => {
+                        if (talkModeEnabled && !talkSpeaking) startTalkListening();
+                    }, 80);
+                }
+            };
+
+            talkListening = true;
+            talkSetUiState('listening');
+            try {
+                talkRecognition.start();
+            } catch (e) {
+                talkListening = false;
+            }
+        }
+
+        function stopTalkListening() {
+            talkListening = false;
+            if (talkRecognition) {
+                talkAbortRequested = true;
+                try { talkRecognition.abort(); } catch (e) { }
+                talkRecognition = null;
+            }
+            if (talkModeEnabled && !talkSpeaking) {
+                talkSetUiState('idle');
+            }
+        }
+
+        function stopSpeaking() {
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) { }
+            }
+            talkSpeaking = false;
+            stopTalkVad();
+            talkUtteranceQueue = [];
+            talkQueueIndex = 0;
+        }
+
+        async function startTalkVad() {
+            if (!talkModeEnabled) return;
+            if (!talkSpeaking) return;
+            if (talkVadRunning) return;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+
+            talkVadRunning = true;
+            talkVadAboveCount = 0;
+            talkVadStartedAt = Date.now();
+
+            // IMPORTANT: In Chrome, calling getUserMedia while speechSynthesis is speaking
+            // can cause speech output to stop after a few words. So we delay mic acquisition.
+            const warmupMs = (document.documentElement.lang === 'tr') ? 6000 : 1500;
+            if (talkVadStartTimeout) {
+                try { clearTimeout(talkVadStartTimeout); } catch (e) { }
+                talkVadStartTimeout = null;
+            }
+
+            talkVadStartTimeout = setTimeout(async () => {
+                // If speaking ended during warmup, do nothing.
+                if (!talkVadRunning || !talkSpeaking || !talkModeEnabled) return;
+
+                try {
+                    talkVadStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        }
+                    });
+                } catch (e) {
+                    talkVadRunning = false;
+                    return;
+                }
+
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    talkVadAudioContext = new AudioCtx();
+                    const source = talkVadAudioContext.createMediaStreamSource(talkVadStream);
+                    talkVadAnalyser = talkVadAudioContext.createAnalyser();
+                    talkVadAnalyser.fftSize = 1024;
+                    talkVadData = new Uint8Array(talkVadAnalyser.fftSize);
+                    source.connect(talkVadAnalyser);
+                } catch (e) {
+                    stopTalkVad();
+                    return;
+                }
+
+                const loop = () => {
+                    if (!talkVadRunning) return;
+                    if (!talkSpeaking) {
+                        stopTalkVad();
+                        return;
+                    }
+
+                    talkVadAnalyser.getByteTimeDomainData(talkVadData);
+                    let sum = 0;
+                    for (let i = 0; i < talkVadData.length; i++) {
+                        const v = (talkVadData[i] - 128) / 128;
+                        sum += v * v;
+                    }
+                    const rms = Math.sqrt(sum / talkVadData.length);
+
+                    const now = Date.now();
+
+                    // Less sensitive threshold to avoid stopping from speaker bleed.
+                    const threshold = (document.documentElement.lang === 'tr') ? 0.22 : 0.12;
+                    if (rms > threshold) {
+                        talkVadAboveCount += 1;
+                    } else {
+                        talkVadAboveCount = Math.max(0, talkVadAboveCount - 1);
+                    }
+
+                    const neededFrames = (document.documentElement.lang === 'tr') ? 25 : 10;
+                    const cooldownMs = (document.documentElement.lang === 'tr') ? 2500 : 1500;
+                    if (talkVadAboveCount >= neededFrames && (now - talkVadLastTriggerAt) > cooldownMs) {
+                        talkVadLastTriggerAt = now;
+                        stopSpeaking();
+                        setTimeout(() => {
+                            if (talkModeEnabled) startTalkListening();
+                        }, 50);
+                        return;
+                    }
+
+                    talkVadRaf = requestAnimationFrame(loop);
+                };
+
+                talkVadRaf = requestAnimationFrame(loop);
+            }, warmupMs);
+        }
+
+        function stopTalkVad() {
+            talkVadRunning = false;
+            talkVadAboveCount = 0;
+            if (talkVadStartTimeout) {
+                try { clearTimeout(talkVadStartTimeout); } catch (e) { }
+                talkVadStartTimeout = null;
+            }
+            if (talkVadRaf) {
+                try { cancelAnimationFrame(talkVadRaf); } catch (e) { }
+                talkVadRaf = null;
+            }
+            if (talkVadStream) {
+                try { talkVadStream.getTracks().forEach(t => t.stop()); } catch (e) { }
+                talkVadStream = null;
+            }
+            if (talkVadAudioContext) {
+                try { talkVadAudioContext.close(); } catch (e) { }
+                talkVadAudioContext = null;
+            }
+            talkVadAnalyser = null;
+            talkVadData = null;
+        }
+
+        function ensureTalkVoice(lang) {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+
+            if (voices && voices.length > 0) {
+                talkVoicesReady = true;
+            }
+            if (!voices || voices.length === 0) return null;
+
+            // Prefer higher quality voices when available.
+            const langPrefix = lang.split('-')[0];
+            const preferredNames = (langPrefix.toLowerCase() === 'tr')
+                ? ['Yelda', 'Siri', 'Google', 'Microsoft', 'Enhanced', 'Natural', 'Premium', 'Neural']
+                : ['Siri', 'Google', 'Microsoft', 'Enhanced', 'Natural', 'Premium', 'Neural'];
+
+            const candidates = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix.toLowerCase()));
+            const pool = candidates.length > 0 ? candidates : voices;
+
+            pool.sort((a, b) => {
+                const aName = (a.name || '');
+                const bName = (b.name || '');
+                const aScore = preferredNames.reduce((s, p) => s + (aName.includes(p) ? 1 : 0), 0) + (a.localService ? 1 : 0);
+                const bScore = preferredNames.reduce((s, p) => s + (bName.includes(p) ? 1 : 0), 0) + (b.localService ? 1 : 0);
+                return bScore - aScore;
+            });
+
+            return pool[0] || null;
+        }
+
+        function waitForVoicesThen(fn) {
+            if (!('speechSynthesis' in window)) return;
+            if (talkVoicesReady) {
+                fn();
+                return;
+            }
+            const synth = window.speechSynthesis;
+            const done = () => {
+                const v = synth.getVoices ? synth.getVoices() : [];
+                if (v && v.length > 0) talkVoicesReady = true;
+                synth.removeEventListener('voiceschanged', done);
+                fn();
+            };
+            synth.addEventListener('voiceschanged', done);
+            // Trigger voice loading in some browsers
+            try { synth.getVoices(); } catch (e) { }
+            setTimeout(done, 250);
+        }
+
+        function splitForSpeech(text, maxLen) {
+            const t = String(text || '').replace(/\s+/g, ' ').trim();
+            if (!t) return [];
+
+            const chunks = [];
+            let start = 0;
+            while (start < t.length) {
+                let end = Math.min(start + maxLen, t.length);
+                if (end < t.length) {
+                    // try to split on sentence boundary
+                    const slice = t.slice(start, end);
+                    const lastPunct = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+                    if (lastPunct > Math.floor(maxLen * 0.5)) {
+                        end = start + lastPunct + 2;
+                    }
+                }
+                chunks.push(t.slice(start, end).trim());
+                start = end;
+            }
+            return chunks.filter(Boolean);
+        }
+
+        function normalizeForSpeech(text) {
+            let s = String(text || '');
+            s = s.replace(/```[\s\S]*?```/g, ' ');
+            s = s.replace(/`[^`]*`/g, ' ');
+            s = s.replace(/\[([^\]]+)\]\(([^\)]+)\)/g, '$1');
+            s = s.replace(/^\s*Source\s*:\s*.*$/gmi, ' ');
+            s = s.replace(/^\s*Sources\s*:\s*.*$/gmi, ' ');
+            s = s.replace(/\*\*(.*?)\*\*/g, '$1');
+            s = s.replace(/\*(.*?)\*/g, '$1');
+            s = s.replace(/\s+/g, ' ').trim();
+            return s;
+        }
+
+        function splitForSpeechNatural(text, maxLen) {
+            const s = normalizeForSpeech(text);
+            if (!s) return [];
+
+            const sentences = s
+                .replace(/([\.!\?])\s+/g, '$1\n')
+                .split('\n')
+                .map(x => x.trim())
+                .filter(Boolean);
+
+            const chunks = [];
+            let buf = '';
+            for (const sent of sentences) {
+                if (!buf) {
+                    buf = sent;
+                    continue;
+                }
+                if ((buf + ' ' + sent).length <= maxLen) {
+                    buf = buf + ' ' + sent;
+                } else {
+                    chunks.push(buf);
+                    buf = sent;
+                }
+            }
+            if (buf) chunks.push(buf);
+
+            // Hard-split any overly long chunk
+            const finalChunks = [];
+            for (const c of chunks) {
+                if (c.length <= maxLen) {
+                    finalChunks.push(c);
+                } else {
+                    for (const part of splitForSpeech(c, maxLen)) finalChunks.push(part);
+                }
+            }
+            return finalChunks;
+        }
+
+        function speakQueueNext() {
+            if (!talkModeEnabled) return;
+            if (!('speechSynthesis' in window)) return;
+            if (talkQueueIndex >= talkUtteranceQueue.length) {
+                talkSpeaking = false;
+                stopTalkVad();
+                talkLastSpokenAt = Date.now();
+                // Prevent STT from immediately picking up the tail of TTS (speaker bleed)
+                talkSttIgnoreUntil = talkLastSpokenAt + ((document.documentElement.lang === 'tr') ? 1400 : 900);
+                // Resume listening after speaking finishes
+                if (talkModeEnabled) {
+                    setTimeout(() => startTalkListening(), 250);
+                }
+                return;
+            }
+
+            const chunk = talkUtteranceQueue[talkQueueIndex];
+            talkQueueIndex += 1;
+
+            talkCurrentSpokenChunk = chunk;
+            talkCurrentChunkStartedAt = Date.now();
+
+            const lang = (document.documentElement.lang === 'tr') ? 'tr-TR' : 'en-US';
+            const utterance = new SpeechSynthesisUtterance(chunk);
+            utterance.lang = lang;
+            utterance.rate = (document.documentElement.lang === 'tr') ? 0.95 : 0.98;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+
+            utterance.onstart = function () {
+                talkCurrentSpokenChunk = chunk;
+                talkCurrentChunkStartedAt = Date.now();
+                talkSetUiState('speaking');
+            };
+
+            if (!talkVoice) talkVoice = ensureTalkVoice(lang);
+            if (talkVoice) utterance.voice = talkVoice;
+
+            utterance.onend = function () {
+                // Small pause between chunks to sound more natural
+                setTimeout(() => speakQueueNext(), 90);
+            };
+            utterance.onerror = function () {
+                // If one chunk fails, stop speaking and resume listening.
+                talkSpeaking = false;
+                stopTalkVad();
+                talkLastSpokenAt = Date.now();
+                talkSttIgnoreUntil = talkLastSpokenAt + ((document.documentElement.lang === 'tr') ? 1400 : 900);
+                if (talkModeEnabled) setTimeout(() => startTalkListening(), 250);
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakText(text) {
+            if (!talkModeEnabled) return;
+            if (!('speechSynthesis' in window)) return;
+
+            // Stop recognition while speaking so STT doesn't interrupt TTS.
+            stopTalkListening();
+
+            stopSpeaking();
+            const lang = (document.documentElement.lang === 'tr') ? 'tr-TR' : 'en-US';
+
+            talkLastSpokenPlain = normalizeForSpeech(text);
+            talkLastSpokenAt = Date.now();
+
+            talkUtteranceQueue = splitForSpeechNatural(text, 220);
+            talkQueueIndex = 0;
+            if (talkUtteranceQueue.length === 0) return;
+
+            talkSpeaking = true;
+            startTalkVad();
+            waitForVoicesThen(() => {
+                talkVoice = ensureTalkVoice(lang);
+                speakQueueNext();
+            });
+        }
+
+        // Called from ChatApp.addBotMessage
+        window.handleAssistantSpokenReply = function (answerText) {
+            if (!talkModeEnabled) return;
+            const plain = String(answerText || '').replace(/<[^>]*>/g, '');
+
+            // Extract and speak sources if available
+            const sources = extractSourcesForSpeech(answerText);
+            const textWithSources = sources ? `${plain}. ${sources}` : plain;
+
+            speakText(textWithSources);
+        };
+
+        // Extract source information for speech
+        function extractSourcesForSpeech(answerText) {
+            const isTr = document.documentElement.lang === 'tr';
+            // Match both "Source:" and "Kaynak:"
+            const sourcePattern = /(?:Source|Kaynak):\s*([^,]+),\s*([^,]+)(?:,\s*(?:Page|Sayfa)\s*(\d+))?,\s*([^\s]+)/gi;
+            const sources = [];
+            let match;
+
+            // Collect up to 3 sources to avoid too long speech
+            while ((match = sourcePattern.exec(answerText)) && sources.length < 3) {
+                const page = match[3];
+                if (page) {
+                    sources.push(isTr ? `sayfa ${page}` : `page ${page}`);
+                }
+            }
+
+            if (sources.length > 0) {
+                const label = isTr ? 'Kaynaklar' : 'Sources';
+                return `${label}: ${sources.join(', ')}`;
+            }
+
+            return null;
+        }
+
+        function exportChat(format) {
+            const messages = document.querySelectorAll('#chatMessages > div');
+            let content = '';
+
+            // Only markdown export is supported
+            content = t('export.mdHeader') + '\n\n';
+            content += t('export.date', { date: new Date().toLocaleString() }) + '\n';
+            content += t('export.language', { lang: document.documentElement.lang === 'tr' ? 'Türkçe' : 'English' }) + '\n\n';
+
+            messages.forEach(msg => {
+                const userAvatar = msg.querySelector('.bg-blue-600');
+                const assistantAvatar = msg.querySelector('.nexify-gradient');
+
+                if (userAvatar) {
+                    // User message
+                    const text = msg.querySelector('.text-gray-200').textContent;
+                    content += `## ${t('export.user')}\n${text}\n\n`;
+                } else if (assistantAvatar) {
+                    // Assistant message
+                    const text = msg.querySelector('.text-gray-200, .leading-relaxed').textContent;
+                    const isVerified = msg.querySelector('.text-green-400');
+                    const confidence = isVerified ? `[${t('export.verified')}]` : `[${t('export.general')}]`;
+                    content += `## ${t('export.assistant')} ${confidence}\n${text}\n\n`;
+
+                    // Add mentor tip if exists
+                    const mentorTip = msg.querySelector('.bg-orange-900\\/20');
+                    if (mentorTip) {
+                        const tipText = mentorTip.textContent.trim();
+                        if (tipText) {
+                            content += `**${t('export.mentorTip')}:** ${tipText}\n\n`;
+                        }
+                    }
+                } else if (msg.getAttribute('data-followup-container') === 'true') {
+                    // Follow-up questions container
+                    const buttons = Array.from(msg.querySelectorAll('button[onclick^="askFollowUp"]'));
+                    if (buttons.length > 0) {
+                        content += `### ${t('export.followUp')}\n`;
+                        buttons.forEach(btn => {
+                            const text = btn.textContent.trim();
+                            if (text) content += `- ${text}\n`;
+                        });
+                        content += '\n';
+                    }
+                } else {
+                    // Fallback: try to find any follow-up buttons in any container
+                    const followUpButtons = Array.from(msg.querySelectorAll('button[onclick^="askFollowUp"]'));
+                    if (followUpButtons.length > 0) {
+                        content += `### ${t('export.followUp')}\n`;
+                        followUpButtons.forEach(btn => {
+                            const text = btn.textContent.trim();
+                            if (text) content += `- ${text}\n`;
+                        });
+                        content += '\n';
+                    }
+                }
+            });
+
+            // Download markdown file
+            const blob = new Blob([content], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `nexify-chat-${Date.now()}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            closeExportModal();
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            let saved = 'en';
+            try { saved = localStorage.getItem('nexify_lang') || 'en'; } catch (e) { }
+            document.documentElement.lang = (saved === 'tr') ? 'tr' : 'en';
+            window.chatApp = new ChatApp();
+            setLanguage(document.documentElement.lang);
+        });
+    </script>
+</body>
+
+</html>
