@@ -1147,7 +1147,7 @@
                     // Optional Step 1.5: Query Normalization Pass (Translate if mixed)
                     let normalizedQuestion = question;
                     try {
-                        const transResponse = await this.fetchWithRetry("https://text.pollinations.ai/", {
+                        const transResponse = await this.fetchWithRetry("/api/ask", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({
@@ -1186,7 +1186,7 @@ ANSWER DIRECTLY. CITE RULES (LIKE R101).`.trim();
                     const systemPrompt = (targetLang === 'Turkish' ? systemPromptTr : systemPromptEn);
                     const userContent = (targetLang === 'Turkish' ? `Dökümanlar:\n${contextBody}\n\nSoru: ${normalizedQuestion}` : `Context:\n${contextBody}\n\nQuestion: ${normalizedQuestion}`);
 
-                    const response = await this.fetchWithRetry("https://text.pollinations.ai/", {
+                    const response = await this.fetchWithRetry("/api/ask", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
@@ -1199,16 +1199,12 @@ ANSWER DIRECTLY. CITE RULES (LIKE R101).`.trim();
                         })
                     });
 
+                    let raw = await response.text();
+
                     if (!response.ok) {
-                        let errorMessage = `Server Error: ${response.status}`;
-                        try {
-                            const errorText = await response.text();
-                            errorMessage = errorText || errorMessage;
-                        } catch (_) {}
+                        let errorMessage = raw || `Server Error: ${response.status}`;
                         throw new Error(errorMessage);
                     }
-
-                    let raw = await response.text();
 
                     if (this.isJsonLeak(raw)) {
                         console.error("[TRAP TRIGGERED] Leak blocked.");
